@@ -51,6 +51,8 @@ A problem that already has an animation in `js/algos.js` (`XALG.find(a => a.lc =
 - Class design: `d = { init: [...], ops: [['method', ...args], ...] }`, `call: (C, d) => DSA.ops(C, d)`. `brute` returns the same list of results (`null` for a method that returns nothing).
 - More than one right answer: set `same` to `DSA.same.unordered` (any order), `DSA.same.unordered2` (list of lists, any order inside and outside), `DSA.same.approx` (decimals), or your own `(got, want, d) => boolean` that checks `got` is valid.
 - If the code changes its input, `call` still gets a fresh copy every time.
+- `brute` may use anything in JavaScript (BigInt, sort, JSON), as long as it returns plain JSON.
+- The strategy named for a problem is the idea its page teaches. Use the standard best solution that fits that idea; mention other well-known versions in `follow`.
 
 ## 3. Animation rules
 
@@ -72,6 +74,10 @@ run(d) {
 6. At least one frame at a real decision carries `ask: { q, right, wrong: [...] }`. The player shuffles the options. `right` and every `wrong` are short strings, all different.
 7. Size: a preset makes at most 150 frames, any random input at most 600. Keep `gen` small (arrays of 4 to 9, grids up to 4 × 5, trees up to 9 nodes) so every step fits on screen. For long loops, record the interesting steps only.
 8. `run` never changes `d` in a way that breaks a second run; copy first.
+9. One frame may cover two or three short statements that belong together (`prev = cur; cur = next`). Point `line` at the last of them.
+10. In Predict mode the player asks the question before it shows the frame, so the frame's own note may give the answer.
+11. Name things so they cannot be confused: when values can repeat, say "the node at position 2" or use the index, not only the value.
+12. `run` must handle every input in `tests`, including an empty one.
 
 ### Panels (defined in `js/algos.js`, drawn by `rPanel` in `js/engine.js`)
 
@@ -82,7 +88,7 @@ run(d) {
 | `L(label, items, kind)` | A list of chips. `kind`: `'list'`, `'stack'` (shows bottom/top) or `'queue'` (shows front) |
 | `G(label, rows, { rh, ch })` | A table. `rows` is a list of rows of `{ v, c }`. `rh` / `ch` are optional row and column headings |
 | `TM(label, items, lo, hi, mark)` | Intervals on a time line. `items`: `{ a, b, c, lab }` |
-| `CH(label, values, next, { cls, ptrs })` | A linked list. `next[i]` is the index node i points to, or −1. `next` must have one entry per value |
+| `CH(label, values, next, { cls, ptrs })` | A linked list drawn in array order. `next[i]` is the index node i points to, or −1; one entry per value. Arrows are drawn between neighbours; any other link is listed in words under the row ("other links: 1 → 3"). A last node that points back prints "↩ to index N", so use that for real cycles only. An empty list draws "empty". Redraw in list order once the links are settled |
 | `TR(label, tree, cls, lab)` | A binary tree from `buildTree(lv)`. `cls(i)` and `lab(i)` take a node index |
 | `GR(label, nodes, edges)` | A graph. `nodes`: `{ id, v, x, y, c, lab }` with x, y from 0 to 1. `edges`: `{ a, b, c, dir, w }` |
 
@@ -94,11 +100,11 @@ Shown spaces: draw a space as `␣` in a cell so the learner can see it.
 
 ## 4. Writing rules (the test enforces most of them)
 
-- Plain, simple English for a reader whose first language is not English. Short sentences (under 25 words). Common words. One idea per sentence.
+- Plain, simple English for a reader whose first language is not English. Short sentences (aim for under 25 words; the check fails at 29). Common words. One idea per sentence.
 - Banned: utilize, leverage, hence, thus, trivial, obviously, simply, straightforward, aforementioned, whereby. Say the thing directly.
 - A hard word (invariant, amortised, monotonic) is allowed only when the interview uses it, and then explain it in the same sentence.
 - `ask` is our own summary. Never copy the LeetCode statement. Give no long quoted examples; the presets are the examples.
-- Hints go from a question that points the right way, to the key observation, to the method in words. Hints 1 and 2 contain no code.
+- Hints go from a question that points the right way, to the key observation, to the method in words. Hints 1 and 2 contain no code. The check treats `;`, `{`, `}`, `=>` and `word(word)` as code, so write "nodes", not "node(s)".
 - `idea` explains why the method is correct, not what the code does line by line.
 - `traps` are real mistakes with their cause. Not "be careful with edge cases".
 - Notes in frames use the actual values: "7 is bigger than 5, so pop 5", not "compare and pop".

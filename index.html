@@ -139,6 +139,7 @@ footer{max-width:1280px;margin:0 auto;padding:20px 20px 60px;color:var(--muted);
 .lchain{display:flex;align-items:center;gap:0}
 .lhd{flex:0 0 36px;width:36px;color:var(--muted);font-weight:700}
 .lnode{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--surface)}
+.lnode.on{border-color:var(--p1);border-width:2.5px;background:color-mix(in srgb,var(--p1) 14%,transparent)}.lnode.sel{background:color-mix(in srgb,var(--p3) 16%,transparent)}.lnode.hit{border-color:var(--good);border-width:2.5px;background:color-mix(in srgb,var(--good) 15%,transparent)}.lnode.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.lnode.out{opacity:.32}
 .lnode.pre{background:var(--soft)}.lnode.r2{border-color:var(--p2);border-width:2.5px}
 .larw{flex:0 0 auto;width:18px;text-align:center;font-weight:700;color:var(--muted)}
 .lsvg .le{stroke:var(--muted);stroke-width:1.5}.lsvg .le.on{stroke:var(--p1);stroke-width:3}.lsvg .le.bad{stroke:var(--bad);stroke-width:3}.lsvg .le.pre{stroke:var(--line)}
@@ -231,6 +232,7 @@ details.sol{border-width:2px;margin-top:18px}
 <script src="js/engine.js"></script>
 <script src="js/algos.js"></script>
 <script src="js/problems/arrays-1.js"></script>
+<script src="js/problems/ll-1.js"></script>
 <script>
 
 const $ = id => document.getElementById(id);
