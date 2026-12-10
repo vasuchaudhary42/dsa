@@ -18,7 +18,7 @@ DSA.problem({
   hints: ['When a big value enters the window, can a smaller value that entered before it ever be the maximum again?', 'No. The smaller value also leaves first. So you can throw it away the moment the bigger one arrives.', 'Keep indexes in a deque with values going down. Pop smaller values from the back, push i, drop the front when it is outside the window. The front is the maximum.'],
   idea: 'A value that is older and not larger than a new value can never win again, so it is removed. What stays is in decreasing order, and the front is the largest value still inside the window.',
   steps: ['Keep a deque of indexes. Their values decrease from front to back.', 'For each i: pop from the back while the value there is ≤ a[i].', 'Push i at the back.', 'If the front index is ≤ i − k, it left the window. Move the head forward.', 'From i = k − 1 on, the value at the front is the answer for this window.'],
-  cx: 'O(n) time: each index is pushed once and popped at most once. O(k) space for the deque.',
+  cx: 'O(n) time: each index is pushed once and popped at most once. The deque holds at most k indexes at a time, so O(k) space with a real deque. With a head index, the array behind it can grow to O(n).',
   traps: ['Storing values instead of indexes. Then you cannot tell when the front has left the window.', 'Using shift on an array to remove the front. It costs O(n) each time, so keep a head index.', 'Writing the first answer at i = k instead of i = k − 1.'],
   follow: 'A max heap of pairs also works in O(n log n): pop the top while its index is outside the window. They may ask why the deque is O(n): each index enters and leaves once.',
 });
@@ -58,7 +58,7 @@ DSA.problem({
     const show = (i, out) => [A('nums', a, { cls: x => (x === out ? 'bad' : x === i && i >= k ? 'on' : x > i - k && x <= i ? 'sel' : ''), ptrs: [{ n: 'i', i, c: 'p1' }].concat(out >= 0 ? [{ n: 'i − k', i: out, c: 'p2' }] : []) }), A('best window so far', a.slice(bestAt, bestAt + k), { cls: () => 'hit' })];
     for (let i = 0; i < k; i++) sum += a[i];
     best = sum;
-    s(3, `Add the first ${plural(k, 'value')}: ${a.slice(0, k).map(n).join(' + ')} = ${sum}. This is the first window.`, show(k - 1, -1), [['k', k], ['sum', sum]]);
+    s(3, k === 1 ? `k is 1, so the first window is the single value ${a[0]}: sum = ${sum}.` : `Add the first ${k} values: ${a.slice(0, k).map(n).join(' + ')} = ${sum}. This is the first window.`, show(k - 1, -1), [['k', k], ['sum', sum]]);
     s(4, `It is the only window seen so far, so best = ${best}. Sums are compared, because every window has the same length.`, show(k - 1, -1), [['sum', sum], ['best', best]]);
     for (let i = k; i < a.length; i++) {
       const old = sum; sum += a[i] - a[i - k];
@@ -81,7 +81,7 @@ DSA.problem({
   idea: 'The count for a window depends only on its letters. The next window differs by one letter in and one letter out, so two small checks keep the count exact for every window.',
   steps: ['Count the vowels in the first k letters.', 'Set best to that count.', 'For i from k to the end: if s[i] is a vowel, add 1.', 'If s[i − k] is a vowel, subtract 1.', 'Keep the larger of best and the count.'],
   cx: 'O(n) time, O(1) space.',
-  traps: ['Updating best only when a vowel enters, but before the old letter is removed. That counts k + 1 letters.', 'Removing s[i − k + 1] instead of s[i − k].', 'Forgetting to count the first window before the sliding loop starts.'],
+  traps: ['Updating best after the new letter comes in but before the old letter goes out. At that moment the count covers k + 1 letters.', 'Removing s[i − k + 1] instead of s[i − k].', 'Forgetting to count the first window before the sliding loop starts.'],
   follow: 'You can stop early when best reaches k, because no window can hold more. Finding anagrams (438) uses the same window with 26 counts in place of one.',
   fn: 'maxVowels',
   code: [
@@ -101,7 +101,7 @@ DSA.problem({
   call: (f, d) => f(d.s, d.k),
   presets: [{ s: 'abciiidef', k: 3 }, { s: 'leetcode', k: 3 }, { s: 'rhythms', k: 4 }],
   gen: () => { const n = 4 + Math.floor(Math.random() * 6); return { s: Array.from({ length: n }, () => pick(['a', 'e', 'i', 'o', 'u', 'b', 'c', 'd', 't', 'r', 's'])).join(''), k: 1 + Math.floor(Math.random() * Math.min(n, 5)) }; },
-  tests: [[{ s: 'abciiidef', k: 3 }, 3], [{ s: 'aeiou', k: 2 }, 2], [{ s: 'leetcode', k: 3 }, 2], [{ s: 'rhythms', k: 4 }, 0], [{ s: 'a', k: 1 }, 1], [{ s: 'z', k: 1 }, 0]],
+  tests: [[{ s: 'abciiidef', k: 3 }, 3], [{ s: 'aeiou', k: 2 }, 2], [{ s: 'leetcode', k: 3 }, 2], [{ s: 'rhythms', k: 4 }, 0], [{ s: 'a', k: 1 }, 1], [{ s: 'z', k: 1 }, 0], [{ s: 'abe', k: 3 }, 2], [{ s: 'tryhard', k: 4 }, 1]],
   brute: d => { let best = 0; for (let st = 0; st + d.k <= d.s.length; st++) best = Math.max(best, (d.s.substr(st, d.k).match(/[aeiou]/g) || []).length); return best; },
   run(d) {
     const str = d.s, k = d.k, F = [], s = rec(F), isV = c => 'aeiou'.includes(c); let count = 0, best, bestAt = 0;
@@ -129,11 +129,11 @@ DSA.problem({
   num: 992,
   ask: 'Count the subarrays of an array that hold exactly k different values. A subarray is a block of neighbours, and the same value may appear in it many times.',
   signals: ['Count subarrays with "exactly k" of something.', 'The "at most k" version is easy with a window, because shrinking a valid window keeps it valid.'],
-  hints: ['A window for "exactly k" has no safe shrink rule. Which nearby question does have one?', 'With "at most k different values", every shorter window is also fine. And exactly k means at most k, but not at most k − 1.', 'Write a function that counts windows with at most a given limit: for each right end, shrink until valid, then add right − left + 1. Call it with k and k − 1 and subtract.'],
-  idea: 'For each right end, the valid left ends form one unbroken range, so right − left + 1 counts them all. Windows with at most k values, minus those with at most k − 1, leaves those with exactly k.',
+  hints: ['A window for "exactly k" has no safe rule for when to shrink. Which easier question does have one?', 'With "at most k different values", every shorter window is also fine. And exactly k means at most k, but not at most k − 1.', 'Write a function that counts windows with at most a given limit: for each right end, shrink until valid, then add right − left + 1. Call it with k and k − 1 and subtract.'],
+  idea: 'Removing values from the front never adds a different value. So for one right end, the good starts under "at most" are exactly left to right: right − left + 1 of them. A window with at most k different values has either exactly k or at most k − 1. So subtracting the second count leaves exactly k.',
   steps: ['Write atMost with a limit: a map of counts, left = 0, total = 0.', 'For each right: add nums[right] to the map.', 'While the map holds more than limit values, remove nums[left] and move left.', 'Add right − left + 1 to total: one subarray for each start from left to right.', 'The answer is atMost for k minus atMost for k − 1.'],
-  cx: 'O(n) time: two passes, and each pointer only moves forward. O(n) space for the map.',
-  traps: ['Lowering a count to 0 but leaving the key in the map. The size then counts a value that is gone.', 'Adding 1 per right end instead of right − left + 1. That counts only the longest window.', 'Shrinking directly for "exactly k". Removing a value can fix the window or break it, so no rule is safe.'],
+  cx: 'O(n) time: two passes, and each pointer only moves forward. O(k) space: the map never holds more than k + 1 different values.',
+  traps: ['Lowering a count to 0 but leaving the key in the map. The size then counts a value that is gone.', 'Adding 1 per right end instead of right − left + 1. That counts only the longest window.', 'Using one window for "exactly k" and adding 1 for it. For one right end, many starts can be valid, and a single left pointer finds only one of them.'],
   follow: 'A one-pass version keeps two left pointers, one for each limit, and adds the gap between them. They may also ask the same question for exactly k odd numbers (1248).',
   fn: 'subarraysWithKDistinct',
   code: [
@@ -158,7 +158,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.k),
   presets: [{ nums: [1, 2, 1, 2, 3], k: 2 }, { nums: [1, 2, 1, 3, 4], k: 3 }, { nums: [2, 2, 2], k: 1 }],
   gen: () => ({ nums: R(4 + Math.floor(Math.random() * 4), 1, 4), k: 1 + Math.floor(Math.random() * 3) }),
-  tests: [[{ nums: [1, 2, 1, 2, 3], k: 2 }, 7], [{ nums: [1, 2, 1, 3, 4], k: 3 }, 3], [{ nums: [1], k: 1 }, 1], [{ nums: [1, 1, 1], k: 1 }, 6], [{ nums: [1, 2], k: 2 }, 1], [{ nums: [1, 2, 3], k: 1 }, 3]],
+  tests: [[{ nums: [1, 2, 1, 2, 3], k: 2 }, 7], [{ nums: [1, 2, 1, 3, 4], k: 3 }, 3], [{ nums: [1], k: 1 }, 1], [{ nums: [1, 1, 1], k: 1 }, 6], [{ nums: [1, 2], k: 2 }, 1], [{ nums: [1, 2, 3], k: 1 }, 3], [{ nums: [1, 1], k: 2 }, 0]],
   brute: d => { let c = 0; for (let i = 0; i < d.nums.length; i++) for (let j = i; j < d.nums.length; j++) if (new Set(d.nums.slice(i, j + 1)).size === d.k) c++; return c; },
   run(d) {
     const a = d.nums, k = d.k, F = [], s = rec(F), done = [];
@@ -179,7 +179,7 @@ DSA.problem({
           else { count.set(v, count.get(v) - 1); s(10, `${count.size} is more than ${limit}. Remove ${v} at index ${left - 1}. Another ${v} is still inside, so the window still holds ${count.size} different.`, show(), vars(), take()); }
         }
         const add = right - left + 1; total += add;
-        s(12, add ? `Valid now. Every start from ${left} to ${right} gives a good subarray ending at index ${right}: add ${add}. total = ${total}.` : `The window is empty, so no subarray ends at index ${right}. total stays ${total}.`, show(), vars(), take());
+        s(12, add ? `The window is valid: ${count.size} different, limit ${limit}. Every start from ${left} to ${right} gives a good subarray ending at index ${right}: add ${add}. total = ${total}.` : `The window is empty, so no subarray ends at index ${right}. total stays ${total}.`, show(), vars(), take());
       }
       right = a.length - 1;
       s(14, `The pass is over. ${total} ${total === 1 ? 'subarray holds' : 'subarrays hold'} ${what} ${limit === 1 ? 'value' : 'values'}.`, [A('nums', a, { cls: () => 'pre' }), L('results', done.concat([`${what}: ${total}`]))], [['limit', limit], ['total', total]]);
@@ -187,7 +187,7 @@ DSA.problem({
       return total;
     };
     const hi = atMost(k, true), lo = atMost(k - 1, false), res = hi - lo;
-    s(16, `Exactly ${k} = at most ${k} minus at most ${k - 1}: ${hi} − ${lo} = ${res}.`, [A('nums', a, { cls: () => 'pre' }), L('results', done.concat([`exactly ${k} different: ${res}`]))], [['k', k], ['answer', res]], { end: true, ask: { q: `At most ${k} gave ${hi}. At most ${k - 1} gave ${lo}. How many subarrays hold exactly ${k}?`, right: String(res), wrong: others(res, [hi + lo, hi, lo, res + 1]) } });
+    s(16, `Exactly ${k} = at most ${k} minus at most ${k - 1}: ${hi} − ${lo} = ${res}.`, [A('nums', a, { cls: () => 'pre' }), L('results', done.concat([`exactly ${k} different: ${res}`]))], [['k', k], ['answer', res]], { end: true, ask: { q: `At most ${k} gave ${hi}. At most ${k - 1} gave ${lo}. How many subarrays hold exactly ${plural(k, 'different value')}?`, right: String(res), wrong: others(res, [hi + lo, hi, lo, res + 1]) } });
     F.res = res; return F;
   },
 });
@@ -196,11 +196,11 @@ DSA.problem({
   num: 1248,
   ask: 'Count the subarrays of an array that contain exactly k odd numbers. A subarray is a block of neighbouring values.',
   signals: ['Count subarrays with "exactly k" odd numbers.', 'Only odd or even matters, so each value acts like a 1 or a 0.'],
-  hints: ['Even numbers at either side of a window do not change its odd count. Why does that make "exactly k" hard to shrink for?', 'Count an easier thing: windows with at most some limit of odd numbers. A shorter window never has more odd numbers.', 'For each right end, move left until the window has at most limit odd numbers, then add right − left + 1. Do this for k and for k − 1 and subtract the totals.'],
-  idea: 'For a fixed right end, every start from left to right gives a window with at most limit odd numbers. Taking away the windows with at most k − 1 leaves the ones with exactly k.',
+  hints: ['Even numbers at the two ends of a window do not change its odd count, so many windows share one count. Can a single window find them all?', 'Count an easier thing: windows with at most some limit of odd numbers. A shorter window never has more odd numbers.', 'For each right end, move left until the window has at most limit odd numbers, then add right − left + 1. Do this for k and for k − 1 and subtract the totals.'],
+  idea: 'Removing values from the front never adds an odd number. So for one right end, the good starts under "at most" are exactly left to right: right − left + 1 of them. A window with at most k odd numbers has either exactly k or at most k − 1. So subtracting the second count leaves exactly k.',
   steps: ['Write atMost with a limit: left = 0, odd = 0, total = 0.', 'For each right: if nums[right] is odd, add 1 to odd.', 'While odd is above the limit: if nums[left] is odd, subtract 1. Move left.', 'Add right − left + 1 to total.', 'The answer is atMost for k minus atMost for k − 1.'],
   cx: 'O(n) time: two passes, and left only moves forward. O(1) space.',
-  traps: ['Stopping the shrink at the first odd number without stepping past it. left must move one place beyond it.', 'Adding 1 per right end instead of right − left + 1.', 'Trying one window for "exactly k": even values on both sides make many windows with the same count.'],
+  traps: ['Stopping the shrink at the first odd number without stepping past it. left must move one place beyond it.', 'Adding 1 per right end instead of right − left + 1.', 'Using one window for "exactly k" and adding 1 for it. Even values at both ends give many windows with the same odd count, and one left pointer finds only one.'],
   follow: 'Another O(n) way: turn odd into 1 and even into 0, then count subarrays with sum k using prefix sums and a map (560). It needs O(n) space.',
   fn: 'numberOfSubarrays',
   code: [
@@ -223,7 +223,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.k),
   presets: [{ nums: [1, 1, 2, 1, 1], k: 3 }, { nums: [2, 1, 2, 2, 1, 2], k: 1 }, { nums: [2, 4, 6], k: 1 }],
   gen: () => ({ nums: R(4 + Math.floor(Math.random() * 5), 1, 9), k: 1 + Math.floor(Math.random() * 3) }),
-  tests: [[{ nums: [1, 1, 2, 1, 1], k: 3 }, 2], [{ nums: [2, 4, 6], k: 1 }, 0], [{ nums: [2, 2, 2, 1, 2, 2, 1, 2, 2, 2], k: 2 }, 16], [{ nums: [1], k: 1 }, 1], [{ nums: [2], k: 1 }, 0], [{ nums: [2, 1, 2, 2, 1, 2], k: 1 }, 12]],
+  tests: [[{ nums: [1, 1, 2, 1, 1], k: 3 }, 2], [{ nums: [2, 4, 6], k: 1 }, 0], [{ nums: [2, 2, 2, 1, 2, 2, 1, 2, 2, 2], k: 2 }, 16], [{ nums: [1], k: 1 }, 1], [{ nums: [2], k: 1 }, 0], [{ nums: [2, 1, 2, 2, 1, 2], k: 1 }, 12], [{ nums: [1, 2, 1], k: 3 }, 0]],
   brute: d => { let c = 0; for (let i = 0; i < d.nums.length; i++) for (let j = i; j < d.nums.length; j++) if (d.nums.slice(i, j + 1).filter(x => x & 1).length === d.k) c++; return c; },
   run(d) {
     const a = d.nums, k = d.k, F = [], s = rec(F), done = [], quiet = a.length > 7;
@@ -246,7 +246,7 @@ DSA.problem({
           s(8, v % 2 === 1 ? `${was} is more than ${limit}. ${v} at index ${left - 1} is odd and leaves: odd = ${odd}.` : `${was} is more than ${limit}. ${v} at index ${left - 1} is even and leaves, so odd is still ${odd}.`, show(), vars(), take());
         }
         const add = right - left + 1; total += add;
-        s(10, add ? `Valid now. Every start from ${left} to ${right} gives a good subarray ending at index ${right}: add ${add}. total = ${total}.` : `The window is empty, so no subarray ends at index ${right}. total stays ${total}.`, show(), vars(), take());
+        s(10, add ? `The window is valid: ${odd} odd, limit ${limit}. Every start from ${left} to ${right} gives a good subarray ending at index ${right}: add ${add}. total = ${total}.` : `The window is empty, so no subarray ends at index ${right}. total stays ${total}.`, show(), vars(), take());
       }
       right = a.length - 1;
       s(12, `The pass is over. ${total} ${total === 1 ? 'subarray has' : 'subarrays have'} ${what} ${limit === 1 ? 'number' : 'numbers'}.`, [A('nums', a, { cls: () => 'pre' }), L('results', done.concat([`${what}: ${total}`]))], [['limit', limit], ['total', total]]);
@@ -254,7 +254,7 @@ DSA.problem({
       return total;
     };
     const hi = atMost(k, true), lo = atMost(k - 1, false), res = hi - lo;
-    s(14, `Exactly ${k} = at most ${k} minus at most ${k - 1}: ${hi} − ${lo} = ${res}.`, [A('nums', a, { cls: () => 'pre' }), L('results', done.concat([`exactly ${k} odd: ${res}`]))], [['k', k], ['answer', res]], { end: true, ask: { q: `At most ${k} gave ${hi}. At most ${k - 1} gave ${lo}. How many subarrays have exactly ${k} odd numbers?`, right: String(res), wrong: others(res, [hi + lo, hi, lo, res + 1]) } });
+    s(14, `Exactly ${k} = at most ${k} minus at most ${k - 1}: ${hi} − ${lo} = ${res}.`, [A('nums', a, { cls: () => 'pre' }), L('results', done.concat([`exactly ${k} odd: ${res}`]))], [['k', k], ['answer', res]], { end: true, ask: { q: `At most ${k} gave ${hi}. At most ${k - 1} gave ${lo}. How many subarrays have exactly ${plural(k, 'odd number')}?`, right: String(res), wrong: others(res, [hi + lo, hi, lo, res + 1]) } });
     F.res = res; return F;
   },
 });

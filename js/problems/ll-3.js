@@ -55,7 +55,7 @@ DSA.problem({
   ask: 'Change the order of a linked list to: first node, last node, second node, second to last node, and so on. Change the links, not the values, and use no extra list.',
   signals: ['Nodes are taken from the front and from the back in turn.', 'A singly linked list cannot be walked backwards, so the back half must be turned around first.'],
   hints: ['The answer takes nodes from both ends in turn. Which end of a singly linked list is hard to walk from?', 'If the second half ran backwards, you could walk it from the old last node. Then the job is to weave two lists together.', 'Find the middle with slow and fast pointers. Cut the list there and reverse the second half. Then take one node from each half in turn.'],
-  idea: 'The answer is the first half and the reversed second half, woven together one node at a time. Reversing the second half makes the last node its head, so both halves can be walked forward. The first half is never shorter, so it also ends the list.',
+  idea: 'The answer is the first half and the reversed second half, woven together one node at a time. Reversing the second half makes the last node its head, so both halves can be walked forward. The first half has the same number of nodes or one more. So the reversed half runs out first, and the loop can stop there.',
   steps: ['Move slow one step and fast two steps until fast cannot move two more. slow is the last node of the first half.', 'Cut the list after slow.', 'Reverse the second half with prev, cur and next.', 'Set a to the head and b to the head of the reversed half.', 'While b exists: save both next nodes, link a to b and b to the saved next of a, then move both.'],
   cx: 'O(n) time, O(1) extra space.',
   traps: ['Not cutting the list after the middle. The last node of the first half still points into the reversed half, and the result has a loop.', 'Linking a to b before saving a.next. The rest of the first half is lost.', 'Looping while a exists instead of b. The first half can be one node longer, and then b is null.'],
@@ -157,7 +157,7 @@ DSA.problem({
   idea: 'A list is a palindrome when its first half equals its second half read backwards. Reversing the second half in place lets one pointer read it backwards. The middle node of an odd list has no partner, and comparing it with itself does no harm.',
   steps: ['Move slow one step and fast two steps while fast and fast.next exist. slow stops at the start of the second half.', 'Reverse the list from slow on, with prev starting at null.', 'Set left to the head and right to prev, the old last node.', 'While right exists, compare the two values. If they differ, return false.', 'If right runs out, return true.'],
   cx: 'O(n) time, O(1) extra space.',
-  traps: ['Looping while left exists. The first half still links into the middle, so left can go one node further than right.', 'Comparing the nodes instead of their values. Two different nodes are never the same object.', 'Leaving the list changed. If the caller still needs it, reverse the second half back before returning.'],
+  traps: ['Looping while left exists. The first half still links into the middle, so left can go one node further. Then right is null and reading right.val fails.', 'Comparing the nodes instead of their values. Two different nodes are never the same object.', 'Leaving the list changed. If the caller still needs it, reverse the second half back before returning.'],
   follow: 'They ask if the input may be changed. If not, reverse the second half again at the end. The easy O(n) space version copies the values into an array and uses two indexes.',
   fn: 'isPalindrome',
   code: [
@@ -393,6 +393,7 @@ DSA.problem({
     [{ init: [1], ops: [['get', 5]] }, [-1]],
     [{ init: [2], ops: [['put', 2, 1], ['put', 2, 5], ['put', 1, 7], ['put', 4, 1], ['get', 2], ['get', 1], ['get', 4]] }, [null, null, null, null, -1, 7, 1]],
     [{ init: [1], ops: [['put', 6, 3], ['get', 6], ['put', 8, 9], ['get', 6], ['get', 8]] }, [null, 3, null, -1, 9]],
+    [{ init: [2], ops: [['put', 1, 1], ['put', 2, 2], ['put', 1, 10], ['get', 2], ['get', 1], ['put', 3, 3], ['get', 2], ['get', 1]] }, [null, null, null, 2, 10, null, -1, 10]],
   ],
   // Independent: a plain list of entries, each with the time of its last use. Every call scans the list.
   brute: d => { const cap = d.init[0], items = []; let clock = 0; return d.ops.map(([m, k, v]) => { clock++; const it = items.find(x => x.k === k); if (m === 'get') { if (!it) return -1; it.t = clock; return it.v; } if (it) { it.v = v; it.t = clock; return null; } if (items.length === cap) items.splice(items.indexOf(items.reduce((p, q) => (q.t < p.t ? q : p))), 1); items.push({ k, v, t: clock }); return null; }); },
@@ -432,7 +433,7 @@ DSA.problem({
       }
     }
     q = ops.length;
-    s(ops.length && ops[ops.length - 1][0] === 'get' ? (res[res.length - 1] === -1 ? 7 : 11) : 16, `All ${plural(ops.length, 'call')} are done. The answers are: ${res.map(x => (x === null ? 'null' : x)).join(', ')}. put returns nothing, shown as null.`, show(), vars(), { end: true });
+    s(F.length > 1 ? F[F.length - 1].line : 4, `All ${plural(ops.length, 'call')} are done. The answers are: ${res.map(x => (x === null ? 'null' : x)).join(', ')}. put returns nothing, shown as null.`, show(), vars(), { end: true });
     F.res = res; return F;
   },
 });
@@ -475,7 +476,7 @@ DSA.problem({
   call: (f, d) => DSA.ll.to(f(DSA.ll.from(d.a))),
   presets: [{ a: [4, 2, 1, 3] }, { a: [5, 1, 4, 1, 3] }, { a: [2, 1] }],
   gen: () => ({ a: R(Math.floor(Math.random() * 7), 1, 9) }),
-  tests: [[{ a: [4, 2, 1, 3] }, [1, 2, 3, 4]], [{ a: [-1, 5, 3, 4, 0] }, [-1, 0, 3, 4, 5]], [{ a: [] }, []], [{ a: [7] }, [7]], [{ a: [2, 2, 1, 2] }, [1, 2, 2, 2]]],
+  tests: [[{ a: [4, 2, 1, 3] }, [1, 2, 3, 4]], [{ a: [-1, 5, 3, 4, 0] }, [-1, 0, 3, 4, 5]], [{ a: [] }, []], [{ a: [7] }, [7]], [{ a: [2, 2, 1, 2] }, [1, 2, 2, 2]], [{ a: [2, 1] }, [1, 2]], [{ a: [5, 4, 3, 2, 1, 0] }, [0, 1, 2, 3, 4, 5]]],
   // Independent: the built-in array sort.
   brute: d => d.a.slice().sort((x, y) => x - y),
   run(d) {

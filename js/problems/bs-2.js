@@ -14,13 +14,13 @@ const bestCut = (a, from, parts) => {
 // ---- Problems that reuse an existing animation: text only, the code comes from the animation.
 DSA.problem({
   num: 875, anim: 'koko',
-  ask: 'Koko eats bananas from piles at a fixed speed of k per hour. Each hour she eats from one pile only, and a small rest of a pile still costs a full hour. Find the smallest k that finishes all piles within h hours.',
+  ask: 'Koko eats bananas at a fixed speed of k per hour. Each hour she eats from one pile only. If fewer than k bananas are left there, the hour is still used up. Find the smallest k that finishes all piles within h hours.',
   signals: ['They ask for the smallest value that still works, and checking one value is easy.', 'If a speed works, every faster speed works too. So the answers form a row of "no" followed by "yes".'],
   hints: ['Suppose someone gives you a speed. How would you check whether it is fast enough?', 'A pile of size p takes p divided by the speed, rounded up. If one speed is fast enough, so is every higher speed.', 'Binary search the speed between 1 and the largest pile. If the hours at mid fit in h, keep mid and try slower. Otherwise go faster.'],
   idea: 'The hours needed never go up when the speed goes up. So the speeds split into a slow part that fails and a fast part that works. Binary search finds the first speed of the fast part.',
   steps: ['Set lo = 1 and hi = the largest pile. At that speed every pile takes one hour.', 'Take mid and add up the hours: each pile needs its size divided by mid, rounded up.', 'If the hours are at most h, mid works: set hi = mid.', 'Otherwise mid is too slow: set lo = mid + 1.', 'When lo meets hi, that speed is the answer.'],
   cx: 'O(n log m) time, O(1) space. n is the number of piles and m is the largest pile.',
-  traps: ['Starting lo at 0. A speed of 0 divides by zero.', 'Rounding down the hours for a pile. A rest of a pile still takes a full hour, so round up.', 'Writing hi = mid − 1 when mid works. That throws away a speed that may be the answer.'],
+  traps: ['Starting lo at 0. A speed of 0 divides by zero.', 'Rounding down the hours for a pile. The last few bananas of a pile still take a full hour, so round up.', 'Writing hi = mid − 1 when mid works. That throws away a speed that may be the answer.'],
   follow: 'The shown code calls hoursAt(mid); be ready to write it as one loop that adds Math.ceil(pile / mid). The same pattern solves 1011 and 410.',
 });
 DSA.problem({
@@ -88,7 +88,7 @@ DSA.problem({
   call: (f, d) => f(d.spells, d.potions, d.success),
   presets: [{ spells: [5, 1, 3], potions: [1, 2, 3, 4, 5], success: 7 }, { spells: [3, 1, 2], potions: [8, 5, 8], success: 16 }, { spells: [2, 9], potions: [4, 1, 6, 2], success: 12 }],
   gen: () => ({ spells: R(1 + Math.floor(Math.random() * 4), 1, 6), potions: R(1 + Math.floor(Math.random() * 6), 1, 9), success: 1 + Math.floor(Math.random() * 30) }),
-  tests: [[{ spells: [5, 1, 3], potions: [1, 2, 3, 4, 5], success: 7 }, [4, 0, 3]], [{ spells: [3, 1, 2], potions: [8, 5, 8], success: 16 }, [2, 0, 2]], [{ spells: [1], potions: [1], success: 1 }, [1]], [{ spells: [1], potions: [1], success: 2 }, [0]], [{ spells: [4, 4], potions: [3, 3, 3], success: 12 }, [3, 3]]],
+  tests: [[{ spells: [5, 1, 3], potions: [1, 2, 3, 4, 5], success: 7 }, [4, 0, 3]], [{ spells: [3, 1, 2], potions: [8, 5, 8], success: 16 }, [2, 0, 2]], [{ spells: [1], potions: [1], success: 1 }, [1]], [{ spells: [1], potions: [1], success: 2 }, [0]], [{ spells: [4, 4], potions: [3, 3, 3], success: 12 }, [3, 3]], [{ spells: [2, 9], potions: [4, 1, 6, 2], success: 12 }, [1, 3]]],
   brute: d => d.spells.map(sp => d.potions.filter(p => sp * p >= d.success).length),
   run(d) {
     const sp = d.spells, po = d.potions.slice().sort((a, b) => a - b), m = po.length, need = d.success, F = [], s = rec(F), out = [];
@@ -150,7 +150,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.k),
   presets: [{ nums: [7, 2, 5, 10, 8], k: 2 }, { nums: [1, 2, 3, 4, 5], k: 2 }, { nums: [1, 4, 4], k: 3 }],
   gen: () => { const n = 1 + Math.floor(Math.random() * 7); return { nums: R(n, 0, 9), k: 1 + Math.floor(Math.random() * n) }; },
-  tests: [[{ nums: [7, 2, 5, 10, 8], k: 2 }, 18], [{ nums: [1, 2, 3, 4, 5], k: 2 }, 9], [{ nums: [1, 4, 4], k: 3 }, 4], [{ nums: [5], k: 1 }, 5], [{ nums: [0, 0], k: 2 }, 0], [{ nums: [2, 3, 1, 2, 4, 3], k: 5 }, 4]],
+  tests: [[{ nums: [7, 2, 5, 10, 8], k: 2 }, 18], [{ nums: [1, 2, 3, 4, 5], k: 2 }, 9], [{ nums: [1, 4, 4], k: 3 }, 4], [{ nums: [5], k: 1 }, 5], [{ nums: [0, 0], k: 2 }, 0], [{ nums: [2, 3, 1, 2, 4, 3], k: 5 }, 4], [{ nums: [1, 2, 3], k: 1 }, 6], [{ nums: [10, 1, 1, 1], k: 2 }, 10]],
   brute: d => bestCut(d.nums, 0, d.k),
   run(d) {
     const a = d.nums, k = d.k, F = [], s = rec(F), tried = [];
@@ -190,7 +190,7 @@ DSA.problem({
 
 DSA.problem({
   num: 1011,
-  ask: 'Packages on a belt must be shipped in the given order. Each day one ship takes packages from the front until the next one would pass its capacity. Find the smallest capacity that ships everything within the given number of days.',
+  ask: 'Packages on a belt must be shipped in the given order. Each day the ship takes some packages from the front, and their total weight must not pass its capacity. Find the smallest capacity that ships everything within the given number of days.',
   signals: ['They ask for the smallest capacity, speed or size that meets a deadline.', 'A bigger capacity never needs more days, so the answers are "no" up to a point and "yes" after it.'],
   hints: ['For one fixed capacity, how many days does the shipping take? That is easy to count.', 'Load each day from the front until the next package does not fit. Count the days. A bigger capacity never takes longer.', 'Binary search the capacity between the heaviest package and the total weight. If the days needed fit, try a smaller capacity. Otherwise try a bigger one.'],
   idea: 'Days needed never go up when the capacity goes up. So the capacities are a row of "too small" followed by "enough". Binary search finds the first capacity that is enough, and each check is one pass over the packages.',
@@ -281,7 +281,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [4, 5, 6, 7, 0, 1, 2] }, { nums: [3, 4, 5, 1, 2] }, { nums: [11, 13, 15, 17] }],
   gen: () => { const u = [...new Set(R(1 + Math.floor(Math.random() * 9), 0, 20))].sort((p, q) => p - q), r = Math.floor(Math.random() * u.length); return { nums: u.slice(r).concat(u.slice(0, r)) }; },
-  tests: [[{ nums: [3, 4, 5, 1, 2] }, 1], [{ nums: [4, 5, 6, 7, 0, 1, 2] }, 0], [{ nums: [11, 13, 15, 17] }, 11], [{ nums: [1] }, 1], [{ nums: [2, 1] }, 1], [{ nums: [5, 1, 2, 3, 4] }, 1]],
+  tests: [[{ nums: [3, 4, 5, 1, 2] }, 1], [{ nums: [4, 5, 6, 7, 0, 1, 2] }, 0], [{ nums: [11, 13, 15, 17] }, 11], [{ nums: [1] }, 1], [{ nums: [2, 1] }, 1], [{ nums: [5, 1, 2, 3, 4] }, 1], [{ nums: [2, 3, 1] }, 1], [{ nums: [1, 2] }, 1]],
   brute: d => d.nums.slice().sort((p, q) => p - q)[0],
   run(d) {
     const a = d.nums, F = [], s = rec(F); let lo = 0, hi = a.length - 1;
@@ -290,7 +290,8 @@ DSA.problem({
     while (lo < hi) {
       const mid = (lo + hi) >> 1, right = a[mid] > a[hi];
       s(4, `mid = ${mid}. Compare nums[mid] = ${a[mid]} with nums[hi] = ${a[hi]}.`, show(mid), [['lo', lo], ['hi', hi], ['mid', mid]]);
-      const ask = { q: `nums[mid] = ${a[mid]} and nums[hi] = ${a[hi]}. Where is the minimum?`, right: right ? 'Right of mid: lo = mid + 1' : 'At mid or left of it: hi = mid', wrong: [right ? 'At mid or left of it: hi = mid' : 'Right of mid: lo = mid + 1', right ? 'At mid: return it now' : 'Left of mid: hi = mid − 1'] };
+      const goR = 'lo = mid + 1: the minimum is right of mid', goL = 'hi = mid: the minimum is at mid or left of it';
+      const ask = { q: `nums[mid] = ${a[mid]} and nums[hi] = ${a[hi]}. Which step is correct?`, right: right ? goR : goL, wrong: [right ? goL : goR, right ? 'Return nums[mid]: it is the minimum' : 'Return nums[hi]: it is the minimum'] };
       if (right) { lo = mid + 1; s(5, `${a[mid]} > ${a[hi]}: the values drop somewhere after index ${mid}. The minimum is right of mid, so lo = ${lo}.`, show(mid), [['lo', lo], ['hi', hi]], { ask }); }
       else { const oh = hi; hi = mid; s(6, `${a[mid]} ≤ ${a[oh]}: index ${mid} to ${oh} is sorted, so nothing right of mid is smaller than ${a[mid]}. hi = ${hi}.`, show(mid), [['lo', lo], ['hi', hi]], { ask }); }
     }
@@ -307,7 +308,7 @@ DSA.problem({
   idea: 'Left of the single value, pairs sit at indexes (0, 1), (2, 3) and so on. The single value shifts every later pair by one. So one look at an even index and its right neighbour tells on which side the single value is.',
   steps: ['Set lo = 0 and hi = the last index.', 'Take mid. If it is odd, subtract 1 so that it is even.', 'If nums[mid] equals nums[mid + 1], the pairs are still in step: lo = mid + 2.', 'Otherwise the single value is at mid or left of it: hi = mid.', 'When lo equals hi, return nums[lo].'],
   cx: 'O(log n) time, O(1) space.',
-  traps: ['Not making mid even. Then the same comparison means opposite things for even and odd mid.', 'Writing lo = mid + 1 after a matching pair. lo must stay even, so skip the whole pair.', 'Using lo ≤ hi as the loop test. Then nums[mid + 1] can be read outside the array.'],
+  traps: ['Not making mid even. Then the same comparison means opposite things for even and odd mid.', 'Writing lo = mid + 1 after a matching pair. lo must stay even, so skip the whole pair.', 'Using lo ≤ hi as the loop test. Then nums[mid + 1] can be read outside the array, and the loop never ends.'],
   follow: 'A short form compares nums[mid] with nums[mid ^ 1], which is the pair partner of mid. If asked about unsorted input, XOR of all values gives the answer in O(n).',
   fn: 'singleNonDuplicate',
   code: [
@@ -325,7 +326,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [1, 1, 2, 3, 3, 4, 4, 8, 8] }, { nums: [3, 3, 7, 7, 10, 11, 11] }, { nums: [5] }],
   gen: () => { const pairs = Math.floor(Math.random() * 5), u = [...new Set(R(12, 1, 30))].sort((p, q) => p - q).slice(0, pairs + 1), one = Math.floor(Math.random() * u.length); return { nums: u.flatMap((v, i) => (i === one ? [v] : [v, v])) }; },
-  tests: [[{ nums: [1, 1, 2, 3, 3, 4, 4, 8, 8] }, 2], [{ nums: [3, 3, 7, 7, 10, 11, 11] }, 10], [{ nums: [5] }, 5], [{ nums: [1, 2, 2] }, 1], [{ nums: [1, 1, 2] }, 2], [{ nums: [0, 0, 4, 4, 6] }, 6]],
+  tests: [[{ nums: [1, 1, 2, 3, 3, 4, 4, 8, 8] }, 2], [{ nums: [3, 3, 7, 7, 10, 11, 11] }, 10], [{ nums: [5] }, 5], [{ nums: [1, 2, 2] }, 1], [{ nums: [1, 1, 2] }, 2], [{ nums: [0, 0, 4, 4, 6] }, 6], [{ nums: [1, 1, 2, 2, 3, 4, 4] }, 3]],
   brute: d => d.nums.find(v => d.nums.filter(x => x === v).length === 1),
   run(d) {
     const a = d.nums, F = [], s = rec(F); let lo = 0, hi = a.length - 1;
@@ -334,7 +335,8 @@ DSA.problem({
     while (lo < hi) {
       const raw = (lo + hi) >> 1, mid = raw % 2 === 1 ? raw - 1 : raw, pair = a[mid] === a[mid + 1];
       s(5, raw === mid ? `mid = ${mid}. It is already even, so a pair should start here.` : `The middle is ${raw}, which is odd. Step back to mid = ${mid}, an even index where a pair should start.`, show(mid), [['lo', lo], ['hi', hi], ['mid', mid]]);
-      const ask = { q: `nums[${mid}] = ${a[mid]} and nums[${mid + 1}] = ${a[mid + 1]}, with ${mid} even. Where is the single value?`, right: pair ? 'Right of this pair: lo = mid + 2' : 'At mid or left of it: hi = mid', wrong: [pair ? 'At mid or left of it: hi = mid' : 'Right of this pair: lo = mid + 2', pair ? 'Right of mid: lo = mid + 1' : 'Left of mid: hi = mid − 1'] };
+      const goR = 'lo = mid + 2: the single value is right of this pair', goL = 'hi = mid: the single value is at mid or left of it';
+      const ask = { q: `nums[${mid}] = ${a[mid]} and nums[${mid + 1}] = ${a[mid + 1]}, and ${mid} is even. Which step is correct?`, right: pair ? goR : goL, wrong: [pair ? goL : goR, pair ? 'hi = mid − 1: the single value is left of mid' : 'lo = mid + 1: the single value is right of mid'] };
       if (pair) { lo = mid + 2; s(6, `nums[${mid}] and nums[${mid + 1}] are both ${a[mid]}. Pairs are still in step up to here, so the single value is further right. lo = ${lo}.`, show(mid), [['lo', lo], ['hi', hi]], { ask }); }
       else { hi = mid; s(7, `${a[mid]} is not ${a[mid + 1]}: the pairs are out of step at index ${mid}. The single value is here or to the left. hi = ${hi}.`, show(mid), [['lo', lo], ['hi', hi]], { ask }); }
     }

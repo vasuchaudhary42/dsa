@@ -120,7 +120,7 @@ DSA.problem({
       const right = `The last one in q: ${lastV}`;
       const ask = { ask: { q: `Level ${depth} is [${v(q).join(', ')}], left to right. Which node is seen from the right side?`, right, wrong: q.length > 1 ? others(right, [`The first one in q: ${N[q[0]].v}`, 'Every node of the level']) : ['None: this level is hidden', 'The parent of this node'] } };
       out.push(lastV); vis.add(lastId);
-      s(5, q.length > 1 ? `Level ${depth} is [${v(q).join(', ')}]. The last node, ${lastV}, hides the ${plural(q.length - 1, 'node')} to its left. Add ${lastV} to out.` : `Level ${depth} has one node, ${lastV}. Nothing hides it, so add ${lastV} to out.`, show(), [['level', depth], ['out', `[${out}]`]], ask);
+      s(5, q.length > 1 ? `Level ${depth} is [${v(q).join(', ')}]. The last node, ${lastV}, hides the ${q.length === 2 ? 'node' : (q.length - 1) + ' nodes'} to its left. Add ${lastV} to out.` : `Level ${depth} has one node, ${lastV}. Nothing hides it, so add ${lastV} to out.`, show(), [['level', depth], ['out', `[${out}]`]], ask);
       for (const node of q) { if (N[node].l >= 0) next.push(N[node].l); if (N[node].r >= 0) next.push(N[node].r); }
       s(9, next.length ? `Go through q and collect the children, left child before right child: next = [${v(next).join(', ')}].` : 'Go through q and collect the children. No node on this level has a child, so next stays empty.', show(), [['level', depth], ['next', `[${v(next)}]`]]);
       q.forEach(i => old.add(i)); q = next; next = []; depth++;
@@ -224,7 +224,7 @@ DSA.problem({
   call: (f, d) => f(DSA.tree.from(d.lv)),
   presets: [{ lv: [1, 3, 2, 5, 3, null, 9] }, { lv: [1, 3, 2, 5, null, null, 9, 6, null, 7] }, { lv: [1, 3, 2, 5] }],
   gen: () => randTree(1, 9),
-  tests: [[{ lv: [1, 3, 2, 5, 3, null, 9] }, 4], [{ lv: [1, 3, 2, 5, null, null, 9, 6, null, 7] }, 7], [{ lv: [1, 3, 2, 5] }, 2], [{ lv: [1] }, 1], [{ lv: [] }, 0], [{ lv: [1, null, 2, null, 3] }, 1]],
+  tests: [[{ lv: [1, 3, 2, 5, 3, null, 9] }, 4], [{ lv: [1, 3, 2, 5, null, null, 9, 6, null, 7] }, 7], [{ lv: [1, 3, 2, 5] }, 2], [{ lv: [1] }, 1], [{ lv: [] }, 0], [{ lv: [1, null, 2, null, 3] }, 1], [{ lv: [1, 1, 1, 1, null, null, 1, 1, null, null, 1] }, 8]],
   // Independent: write every level out with real empty places, cut the empty ends off, and measure its length.
   brute: d => { let level = [DSA.tree.from(d.lv)], best = 0; for (;;) { const at = []; level.forEach((n, i) => { if (n) at.push(i); }); if (!at.length) return best; level = level.slice(at[0], at[at.length - 1] + 1); best = Math.max(best, level.length); level = level.flatMap(n => (n ? [n.left, n.right] : [null, null])); } },
   run(d) {
@@ -249,7 +249,7 @@ DSA.problem({
         s(11, `Node ${n.v}: p = ${pos[node]} − ${first} = ${p}. ${parts.length ? 'Its ' + parts.join(', its ') + '.' : 'It has no children, so nothing is pushed.'}`, show(node), [['node', n.v], ['pos', pos[node]], ['first', first], ['p', p]]);
       }
       q.forEach(i => old.add(i)); q = next; next = []; depth++;
-      s(13, q.length ? `q = next: level ${depth} is [${pairs(q).join(', ')}]. A gap in the positions is an empty place.` : 'q = next, and next is empty. No level is left, so the loop stops.', show(-1), [['best', best]]);
+      s(13, q.length ? `q = next: level ${depth} is [${pairs(q).join(', ')}].${pos[q[q.length - 1]] - pos[q[0]] + 1 > q.length ? ' The missing position numbers are the empty places.' : ''}` : 'q = next, and next is empty. No level is left, so the loop stops.', show(-1), [['best', best]]);
     }
     s(15, `Return best = ${best}${best ? ', the width of the level marked in the tree' : ': an empty tree has no level'}.`, show(-1), [['best', best]], { end: true });
     F.res = best; return F;
@@ -300,7 +300,7 @@ DSA.problem({
   brute: d => { const box = {}; let lo = 0, hi = 0, deep = 0; const go = (n, r, c) => { if (!n) return; (box[c + ',' + r] = box[c + ',' + r] || []).push(n.val); lo = Math.min(lo, c); hi = Math.max(hi, c); deep = Math.max(deep, r); go(n.right, r + 1, c + 1); go(n.left, r + 1, c - 1); }; const root = DSA.tree.from(d.lv); if (!root) return []; go(root, 0, 0); const out = []; for (let c = lo; c <= hi; c++) { const list = []; for (let r = 0; r <= deep; r++) list.push(...(box[c + ',' + r] || []).sort((x, y) => x - y)); out.push(list); } return out; },
   run(d) {
     const tr = buildTree(d.lv), N = tr.nodes, F = [], s = rec(F), colOf = {}, rowOf = {}, out = [], old = new Set(), v = list => list.map(i => N[i].v);
-    let cells = [], q = tr.root >= 0 ? [tr.root] : [], next = [], row = 0, asked = 0, sorted = false, used = 0;
+    let cells = [], q = tr.root >= 0 ? [tr.root] : [], next = [], row = 0, asked = 0, sorted = false;
     if (q.length) colOf[0] = 0;
     const cellText = c => `[${c[0]}, ${c[1]}, ${c[2]}]`;
     const show = (cur, mark) => [TR('tree (label = column)', tr, i => (i === cur ? 'on' : mark && mark.includes(i) ? 'r2' : q.includes(i) ? 'sel' : next.includes(i) ? 'r2' : old.has(i) ? 'pre' : ''), i => (colOf[i] === undefined ? '' : 'col ' + colOf[i])), L(sorted ? 'cells [col, row, val], sorted' : 'cells [col, row, val], in visiting order', cells.map(cellText)), L('out: one list per column', out.map(l => `[${l.join(', ')}]`))];
@@ -328,10 +328,11 @@ DSA.problem({
     cells = cells.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); sorted = true;
     if (cells.length) s(14, `Sort the records by column, then row, then value.${tie ? ` ${tie[0][2]} and ${tie[1][2]} share row ${tie[0][1]}, column ${tie[0][0]}, so the smaller value ${small} comes first.` : ' The leftmost column is now first, and each column runs from top to bottom.'}`, show(-1, tieIds), [], ask);
     let lastCol = null;
+    if (cells.length) s(16, 'out is empty and lastCol is null. No column equals null, so the first record will start a new list.', show(-1), [['lastCol', 'null']]);
     for (const [col, r, val, id] of cells) {
       const fresh = col !== lastCol;
       if (fresh) { out.push([]); lastCol = col; }
-      out[out.length - 1].push(val); used++;
+      out[out.length - 1].push(val);
       s(19, fresh ? `Record [${col}, ${r}, ${val}]: column ${col} is new, so a new list starts. ${val} is its first value.` : `Record [${col}, ${r}, ${val}]: still column ${col}, so ${val} joins the last list, after the values already in it.`, show(id), [['col', col], ['val', val], ['lastCol', lastCol]]);
     }
     s(21, out.length ? `Return ${plural(out.length, 'column')}, from left to right: ${out.map(l => `[${l.join(', ')}]`).join(', ')}.` : 'Return an empty list: an empty tree has no columns.', show(-1), [], { end: true });

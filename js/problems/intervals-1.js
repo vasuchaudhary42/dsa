@@ -110,7 +110,7 @@ DSA.problem({
   call: (f, d) => f(d.iv),
   presets: [{ iv: [[9, 12], [1, 4], [6, 9], [11, 14]] }, { iv: [[7, 10], [2, 4], [4, 6]] }, { iv: [[0, 30], [5, 10], [15, 20]] }],
   gen: () => { const n = Math.floor(Math.random() * 6); return { iv: Array.from({ length: n }, () => { const a = Math.floor(Math.random() * 16); return [a, a + 1 + Math.floor(Math.random() * 3)]; }) }; },
-  tests: [[{ iv: [[0, 30], [5, 10], [15, 20]] }, false], [{ iv: [[7, 10], [2, 4]] }, true], [{ iv: [] }, true], [{ iv: [[1, 5]] }, true], [{ iv: [[5, 8], [1, 5]] }, true], [{ iv: [[1, 3], [6, 9], [2, 4]] }, false], [{ iv: [[1, 10], [2, 3], [4, 5]] }, false]],
+  tests: [[{ iv: [[0, 30], [5, 10], [15, 20]] }, false], [{ iv: [[7, 10], [2, 4]] }, true], [{ iv: [] }, true], [{ iv: [[1, 5]] }, true], [{ iv: [[5, 8], [1, 5]] }, true], [{ iv: [[1, 3], [6, 9], [2, 4]] }, false], [{ iv: [[1, 10], [2, 3], [4, 5]] }, false], [{ iv: [[3, 5], [3, 5]] }, false]],
   // Slow and independent: test every pair of meetings, with no sorting.
   brute: d => { for (let i = 0; i < d.iv.length; i++) for (let j = i + 1; j < d.iv.length; j++) if (Math.max(d.iv[i][0], d.iv[j][0]) < Math.min(d.iv[i][1], d.iv[j][1])) return false; return true; },
   run(d) {

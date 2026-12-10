@@ -59,9 +59,11 @@ DSA.problem({
     const chain = (label, tag, ids, name, c) => CH(label, [tag].concat(ids.map(i => vals[i])), seq(ids.length + 1), { cls: k => (k === 0 ? 'pre' : c), ptrs: [{ n: name, i: ids.length, c: name === 'odd' ? 'p1' : 'p2' }] });
     const show = () => (n ? [A('input nodes (position = index + 1)', vals, { cls: i => (i === cur ? 'on' : oddIds.includes(i) ? 'sel' : evenIds.includes(i) ? 'r2' : ''), ptrs: cur >= 0 ? [{ n: 'cur', i: cur, c: 'p3' }] : [] })] : [])
       .concat([chain('odd chain so far (D1 = oddDummy)', 'D1', oddIds, 'odd', 'sel'), chain('even chain so far (D2 = evenDummy)', 'D2', evenIds, 'even', 'r2')]);
-    const tailOf = (ids, tag) => (ids.length ? vals[ids[ids.length - 1]] : tag), tailName = (ids, tag) => (ids.length ? 'node ' + vals[ids[ids.length - 1]] : tag);
+    // When values repeat, a node is named with its position too, so two equal values cannot be confused.
+    const dup = new Set(vals).size < n, nd = i => 'node ' + vals[i] + (dup ? ` (position ${i + 1})` : '');
+    const tailOf = (ids, tag) => (ids.length ? vals[ids[ids.length - 1]] : tag), tailName = (ids, tag) => (ids.length ? nd(ids[ids.length - 1]) : tag);
     const vars = () => [['cur', cur === -1 ? 'null' : vals[cur]], ['isOdd', String(isOdd)], ['odd', tailOf(oddIds, 'D1')], ['even', tailOf(evenIds, 'D2')]];
-    s(3, 'Two dummy nodes start two chains: D1 for odd positions, D2 for even positions. odd and even point at the last node of each chain. Now that is the dummy itself.', show(), [['odd', 'D1'], ['even', 'D2']]);
+    s(3, 'Two dummy nodes start two chains: D1 for odd positions, D2 for even positions. odd and even point at the last node of each chain. At the start that is the dummy itself.', show(), [['odd', 'D1'], ['even', 'D2']]);
     s(4, 'isOdd = true, because the first node is at position 1.', show(), [['isOdd', 'true'], ['odd', 'D1'], ['even', 'D2']]);
     const askAt = n >= 3 ? 2 : 0;
     for (let i = 0; i < n; i++) {
@@ -79,10 +81,10 @@ DSA.problem({
     }
     cur = -1;
     const stale = n >= 3 && n % 2 === 1;
-    s(10, stale ? `even.next = null. Node ${tailOf(evenIds, 'D2')} still pointed at node ${vals[n - 1]}, its old neighbour. Without this cut the result would be a loop.`
-      : evenIds.length ? `even.next = null. Node ${tailOf(evenIds, 'D2')} was the last node of the input, so its link was null already.` : 'even.next = null. The even chain has no node, so this only sets the link of D2.', show(), vars());
+    s(10, stale ? `even.next = null. The last even node, ${tailName(evenIds, 'D2')}, still pointed at ${nd(n - 1)}, its old neighbour. Without this cut the result would be a loop.`
+      : evenIds.length ? `even.next = null. The last even node, ${tailName(evenIds, 'D2')}, was the last node of the input, so its link was null already.` : 'even.next = null. The even chain has no node, so this only sets the link of D2.', show(), vars());
     const res = oddIds.concat(evenIds).map(i => vals[i]);
-    const joinAsk = oddIds.length && evenIds.length ? { ask: { q: `The odd chain ends at node ${tailOf(oddIds, 'D1')}. Where must it point to join the two chains?`, right: `At node ${vals[evenIds[0]]}, the first even node`, wrong: ['At D2, the even dummy', `At node ${tailOf(evenIds, 'D2')}, the last even node`, 'At null'].filter((x, k) => k !== 2 || evenIds.length > 1).slice(0, 2) } } : {};
+    const joinAsk = oddIds.length && evenIds.length ? { ask: { q: `The odd chain ends at node ${tailOf(oddIds, 'D1')}. Where must it point to join the two chains?`, right: `At node ${vals[evenIds[0]]} from position 2, the first even node`, wrong: ['At D2, the even dummy', evenIds.length > 1 ? `At node ${tailOf(evenIds, 'D2')} from position ${evenIds[evenIds.length - 1] + 1}, the last even node` : 'At null'] } } : {};
     s(11, evenIds.length ? `odd.next = evenDummy.next: node ${tailOf(oddIds, 'D1')} now points at node ${vals[evenIds[0]]}, the first even node. D2 itself stays out of the result.`
       : n ? `evenDummy.next is null, because no even node exists. Node ${vals[0]} stays the last node.` : 'Both chains are empty, so oddDummy.next stays null.', show(), vars(), joinAsk);
     s(12, n ? `Return oddDummy.next: ${res.join(' → ')}. Odd positions first, then even positions.` : 'Return oddDummy.next, which is null. An empty list stays empty.', [CH('result', res, seq(res.length), { cls: k => (k < oddIds.length ? 'sel' : 'r2') })], [], { end: true });
@@ -95,7 +97,7 @@ DSA.problem({
   ask: 'Two linked lists may join at some node and share every node from there to the end. Return the node where they join, or null if they never join. Do not change the lists.',
   signals: ['Two lists share the same tail nodes, not only equal values.', 'They want O(1) extra space, so a set of visited nodes is not the final answer.'],
   hints: ['If both lists had the same length, how would you find the first shared node?', 'The shared part has the same length in both lists. Only the parts in front differ. Remove that difference and two pointers will arrive together.', 'Walk one pointer on each list. When a pointer runs off the end, continue it at the head of the other list. Stop when the two pointers are the same.'],
-  idea: 'Each pointer walks its own list and then the other one, so both travel the same total distance. After the switch, the gap between them is exactly the difference in length. From there they move side by side and reach the first shared node together. With no shared node, both become null together.',
+  idea: 'Each pointer walks its own list and then the other one, so both cover the same total distance: m + n nodes. The shared part is the end of both walks. So the two pointers enter it in the same step, and that is where they first meet. With no shared part, both become null in the same step.',
   steps: ['Start pA at the head of A and pB at the head of B.', 'While pA and pB are different nodes, move each one step.', 'A pointer that is null continues at the head of the other list.', 'When they are equal, return that node. It is the shared node, or null.'],
   cx: 'O(m + n) time, O(1) space, for lists of m and n nodes.',
   traps: ['Comparing values. Two different nodes can hold the same value; compare the nodes themselves.', 'Switching when p.next is null instead of when p is null. Then lists that never join make the loop run forever.', 'Sending a pointer back to the head of its own list. Then the lengths never even out.'],
@@ -131,7 +133,7 @@ DSA.problem({
     const cids = d.common.map((_, i) => la + lb + i), lists = { A: d.a.map((_, i) => i).concat(cids), B: d.b.map((_, i) => la + i).concat(cids) };
     const headA = lists.A.length ? lists.A[0] : -1, headB = lists.B.length ? lists.B[0] : -1;
     const nextOf = (id, on) => { const k = lists[on].indexOf(id); return k + 1 < lists[on].length ? lists[on][k + 1] : -1; };
-    let pA = headA, pB = headB, onA = 'A', onB = 'B', steps = 0, asked = false;   // onA: the list pA is walking now
+    let pA = headA, pB = headB, onA = 'A', onB = 'B', steps = 0, asked = false, switched = 0;   // onA: the list pA is walking now
     const where = (p, on) => (p === -1 ? 'null' : `node ${vals[p]} at index ${lists[on].indexOf(p)} of list ${on}`);
     const panel = name => CH(`list ${name}: ${plural(lists[name].length, 'node')}${lc ? ', shared nodes are ringed' : ''}`, lists[name].map(id => vals[id]), seq(lists[name].length), {
       cls: k => (lists[name][k] === pA && pA === pB ? 'hit' : lists[name][k] >= la + lb ? 'r2' : ''),
@@ -148,7 +150,8 @@ DSA.problem({
       } else {
         if (!asked) { asked = true; extra = { ask: { q: `${name} is null: it has walked off the end of list ${own}. Where does it go now?`, right: `To the head of list ${other}`, wrong: [`Back to the head of list ${own}`, 'Nowhere: the loop stops'] } }; }
         if (isA) { pA = headOther; onA = other; } else { pB = headOther; onB = other; }
-        note = headOther === -1 ? `${name} was null, so it continues at the head of list ${other}. That list is empty, so ${name} stays null.` : `${name} was null: it finished list ${own}. It continues at the head of list ${other}: node ${vals[headOther]}. Both pointers now walk both lists.`;
+        switched++;
+        note = headOther === -1 ? `${name} was null, so it continues at the head of list ${other}. That list is empty, so ${name} stays null.` : `${name} was null: it finished list ${own}. It continues at the head of list ${other}: node ${vals[headOther]}.${switched === 2 ? ' Both pointers have now switched lists, so they will finish their walks together.' : ''}`;
       }
       s(line, note, show(), vars(), extra);
     };
@@ -158,6 +161,7 @@ DSA.problem({
     const ask = { q: 'The loop compares pA and pB again. What does it find?', right: pA !== -1 ? `The same node: node ${vals[pA]}, the first shared one` : 'Both are null: the lists never join', wrong: ['Two different nodes: keep walking', pA !== -1 ? 'Both are null: the lists never join' : 'The same node: a shared one'] };
     s(7, pA !== -1 && !steps ? `The two heads are already the same node, node ${vals[pA]}, so the loop never runs. Return it. The answer list is ${res.join(' → ')}.`
       : pA !== -1 ? `pA and pB are the same node: node ${vals[pA]}, after ${plural(steps, 'step')} each. It is the first shared node, so return it. The answer list is ${res.join(' → ')}.`
+      : steps && !switched ? `pA and pB are both null after ${plural(steps, 'step')} each. The lists have the same length, so the pointers reached the end together and never stood on the same node. Return null.`
       : steps ? `pA and pB are both null after ${plural(steps, 'step')} each. They walked every node of both lists and never met, so the lists do not join. Return null.` : 'Both heads are null, so the loop never runs. Return null.', show(), vars(), steps ? { end: true, ask } : { end: true });
     F.res = res; return F;
   },
@@ -212,7 +216,8 @@ DSA.problem({
     const ask = { q: `fast cannot take two more steps, so the loop stops with slow on index ${slow}. Which node will the next line remove?`, right: `Index ${mid}: node ${vals[mid]}`, wrong: others(`Index ${mid}: node ${vals[mid]}`, [`Index ${slow}: node ${vals[slow]}`, mid + 1 < n ? `Index ${mid + 1}: node ${vals[mid + 1]}` : 'No node: slow is the last one', `Index 0: node ${vals[0]}`]) };
     s(4, fast === -1 ? `fast is null, so the loop stops. slow is on index ${slow}, one node before the middle at index ${mid}.` : `fast is on the last node, so fast.next is null and the loop stops. slow is on index ${slow}, one node before the middle at index ${mid}.`, show(), vars(), { ask });
     nx[slow] = nx[mid]; gone = mid;
-    s(8, `slow.next = slow.next.next: node ${vals[slow]} at index ${slow} now points ${nx[slow] === -1 ? 'at null' : `at node ${vals[nx[slow]]} at index ${nx[slow]}`}. Node ${vals[mid]} at index ${mid} is out of the list.`, show(), vars());
+    // The chain panel draws a first node that points at null as a reversed list, so two nodes get their own drawing.
+    s(8, `slow.next = slow.next.next: node ${vals[slow]} at index ${slow} now points ${nx[slow] === -1 ? 'at null' : `at node ${vals[nx[slow]]} at index ${nx[slow]}`}. Node ${vals[mid]} at index ${mid} is out of the list.`, n === 2 ? [CH('list after the change', [vals[0]], [-1], { ptrs: [{ n: 'slow', i: 0, c: 'p1' }] }), L('removed', [vals[1]])] : show(), vars());
     const res = vals.filter((_, i) => i !== mid);
     s(9, `Return head: ${res.join(' → ')}. One pass, and no counting.`, [CH('result', res, seq(res.length))], [], { end: true });
     F.res = res; return F;
@@ -263,10 +268,10 @@ DSA.problem({
       round++;
       const s0 = slow, f0 = fast;
       slow = nx[slow]; fast = nx[nx[fast]];
-      const wrapped = fast !== -1 && fast < f0 ? ' fast went around through the back link.' : '';
+      const wrapped = d.pos < 0 ? '' : s0 === n - 1 ? ' Both went through the back link.' : f0 >= n - 2 ? ' fast went through the back link.' : '';
       s(5, `slow moves one node: index ${s0} to ${at(slow)}. fast moves two nodes: index ${f0} to ${at(fast)}.${wrapped}`, show(), vars());
       met = slow === fast;
-      const ask = round === 1 || met ? { ask: { q: `slow is on ${at(slow)} and fast is on ${at(fast)}. What does the check slow === fast do?`, right: met ? 'Same node: return true' : 'Different: keep going', wrong: [met ? 'Different: keep going' : 'Same node: return true', 'Return false'] } } : {};
+      const ask = round === 1 || met ? { ask: { q: `slow is on ${at(slow)} and fast is ${fast === -1 ? 'null' : 'on ' + at(fast)}. What does the check slow === fast do?`, right: met ? 'Same node: return true' : 'Different: keep going', wrong: [met ? 'Different: keep going' : 'Same node: return true', 'Return false'] } } : {};
       if (met) {
         s(6, `slow and fast are the same node, at index ${slow}, after ${plural(round, 'step')}. fast could only come back to slow through a cycle. Return true.`, show(), vars(), Object.assign({ end: true }, ask));
         F.res = true; return F;
@@ -308,7 +313,7 @@ DSA.problem({
   call: (f, d) => DSA.ll.to(f(DSA.ll.from(d.a), d.k)),
   presets: [{ a: [1, 2, 3, 4, 5], k: 2 }, { a: [0, 1, 2], k: 4 }, { a: [1, 2, 3], k: 6 }],
   gen: () => ({ a: R(Math.floor(Math.random() * 8), 1, 9), k: Math.floor(Math.random() * 13) }),
-  tests: [[{ a: [], k: 3 }, []], [{ a: [1], k: 5 }, [1]], [{ a: [1, 2, 3, 4, 5], k: 2 }, [4, 5, 1, 2, 3]], [{ a: [0, 1, 2], k: 4 }, [2, 0, 1]], [{ a: [1, 2], k: 2 }, [1, 2]], [{ a: [1, 2], k: 1 }, [2, 1]], [{ a: [1, 2, 3], k: 0 }, [1, 2, 3]]],
+  tests: [[{ a: [], k: 3 }, []], [{ a: [1], k: 5 }, [1]], [{ a: [1, 2, 3, 4, 5], k: 2 }, [4, 5, 1, 2, 3]], [{ a: [0, 1, 2], k: 4 }, [2, 0, 1]], [{ a: [1, 2], k: 2 }, [1, 2]], [{ a: [1, 2], k: 1 }, [2, 1]], [{ a: [1, 2, 3], k: 0 }, [1, 2, 3]], [{ a: [1, 2, 3], k: 7 }, [3, 1, 2]], [{ a: [1, 2, 3, 4], k: 3 }, [2, 3, 4, 1]]],
   // Slow and clear: do the rotation one place at a time, k times.
   brute: d => { const out = d.a.slice(); if (out.length) for (let t = 0; t < d.k; t++) out.unshift(out.pop()); return out; },
   run(d) {
@@ -325,26 +330,27 @@ DSA.problem({
     s(3, `tail starts on the head, node ${vals[0]}, and n = 1 counts it.`, show(), vars());
     while (nx[tail] !== -1) { tail = nx[tail]; count++; s(4, `tail moves to node ${vals[tail]} at index ${tail}. n = ${count}.${nx[tail] === -1 ? ' tail.next is null, so this is the last node.' : ''}`, show(), vars()); }
     const k0 = k; k %= n;
-    s(5, k0 >= n ? `k = ${k0} % ${n} = ${k}. Every ${n} rotations bring the list back, so only ${k} of them matter.` : `k = ${k0} % ${n} = ${k}. k was smaller than n, so nothing changes.`, show(), vars());
+    const lastK = k === 1 ? 'The last node' : `The last ${k} nodes`, lastk = 't' + lastK.slice(1);
+    s(5, k0 >= n ? `k = ${k0} % ${n} = ${k}. Every ${n} rotations bring the list back, so ${k0} rotations give the same list as ${k}.` : `k = ${k0} % ${n} = ${k}. k was smaller than n, so nothing changes.`, show(), vars());
     if (k === 0) {
       s(6, `k is 0: the rotations are full turns${k0 === 0 ? ', or none at all' : ''}. Return head unchanged: ${vals.join(' → ')}.`, show(), vars(), { end: true });
       F.res = vals.slice(); return F;
     }
-    s(6, `k is ${k}, not 0. The last ${plural(k, 'node')} must move to the front.`, show(), vars());
+    s(6, `k is ${k}, not 0. ${lastK} must move to the front.`, show(), vars());
     nx[tail] = 0;
     s(7, `tail.next = head: node ${vals[tail]} at index ${tail} now points at the head. The list is a ring with no end.`, show(), vars());
     newTail = 0;
     const target = n - k - 1;
-    const ask = { q: `n is ${n} and k is ${k}. The last ${plural(k, 'node')} go to the front. Which index holds the new last node?`, right: `Index ${target}`, wrong: others(`Index ${target}`, [`Index ${n - k}`, `Index ${k}`, `Index ${k - 1}`, `Index ${n - 1}`]) };
-    s(8, `newTail starts on the head. It must reach index ${n} − ${k} − 1 = ${target}, the node in front of the last ${plural(k, 'node')}.`, show(), vars(), { ask });
+    const ask = { q: `n is ${n} and k is ${k}. ${lastK} ${k === 1 ? 'goes' : 'go'} to the front. Which index holds the new last node?`, right: `Index ${target}`, wrong: others(`Index ${target}`, [`Index ${n - k}`, `Index ${k}`, `Index ${k - 1}`, `Index ${n - 1}`]) };
+    s(8, `newTail starts on the head. It must reach index ${n} − ${k} − 1 = ${target}, the node in front of ${lastk}.`, show(), vars(), { ask });
     for (let i = 1; i < n - k; i++) { newTail = nx[newTail]; s(9, `i = ${i}: newTail moves to node ${vals[newTail]} at index ${newTail}.${i === n - k - 1 ? ' The loop ends here: i would be ' + (n - k) + ', which is n − k.' : ''}`, show(), vars()); }
     if (target === 0) s(9, `n − k is 1, so the loop does not run. newTail stays on the head, index 0.`, show(), vars());
     newHead = nx[newTail];
     s(10, `newHead = newTail.next: node ${vals[newHead]} at index ${newHead}. Save it now, because the next line removes this link.`, show(), vars().concat([['newHead', `${vals[newHead]} (index ${newHead})`]]));
     nx[newTail] = -1;
-    s(11, `newTail.next = null: the ring is cut after node ${vals[newTail]} at index ${newTail}. The list starts at index ${newHead} and runs through the old tail back to index 0.`, show(), vars().concat([['newHead', `${vals[newHead]} (index ${newHead})`]]));
+    s(11, `newTail.next = null: the ring is cut after node ${vals[newTail]} at index ${newTail}. The list now ${newHead === n - 1 ? `starts at the old tail, index ${n - 1}` : `runs from index ${newHead} to the old tail at index ${n - 1}`}, then ${newTail === 0 ? 'ends at index 0' : `goes on from index 0 to index ${newTail}`}.`, show(), vars().concat([['newHead', `${vals[newHead]} (index ${newHead})`]]));
     const res = vals.slice(newHead).concat(vals.slice(0, newHead));
-    s(12, `Return newHead: ${res.join(' → ')}. The last ${plural(k, 'node')} are in front.`, [CH('result, drawn in its new order', res, seq(res.length), { cls: i => (i < k ? 'r2' : '') })], [], { end: true });
+    s(12, `Return newHead: ${res.join(' → ')}. ${lastK} of the input ${k === 1 ? 'is' : 'are'} in front now.`, [CH('result, drawn in its new order', res, seq(res.length), { cls: i => (i < k ? 'r2' : '') })], [], { end: true });
     F.res = res; return F;
   },
 });

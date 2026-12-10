@@ -2,17 +2,18 @@
 // Rules are in .claude/skills/dsa-course/SKILL.md. Check with: node tools/check.js --file js/problems/arrays-2.js
 (() => {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const num = v => String(v).replace('-', '−');                // a real minus sign in notes
 
 DSA.problem({
   num: 41,
   ask: 'Find the smallest positive whole number that is not in an unsorted array. The array can hold negatives, zeroes and repeats. Use O(n) time and no extra array.',
   signals: ['They ask for a missing number and forbid both sorting and extra space.', 'With n values, the answer is always between 1 and n + 1.'],
-  hints: ['The array has n places. How large can the answer be at most? Think about the best case, 1 to n all present.', 'Only values from 1 to n matter. Each of them can have a home inside the array: value v lives at index v − 1.', 'Swap each value from 1 to n into its home, until the current index holds something with no free home. Then the first index i not holding i + 1 gives the answer.'],
+  hints: ['The array has n places. How large can the answer be at most? Think about the best case, 1 to n all present.', 'Only values from 1 to n matter. Each of them can have a home inside the array: value v lives at index v − 1.', 'Swap the value at index i into its home. Repeat while the new value there still has a free home. Then the first index i not holding i + 1 gives the answer.'],
   idea: 'The answer is at most n + 1, so only values 1 to n matter. After every such value sits at its home index, the array is its own record of what exists. The first index with the wrong value names the missing number.',
   steps: ['For each index i, look at the value v = nums[i].', 'While v is between 1 and n and index v − 1 does not hold v yet, swap v into index v − 1.', 'Walk the array again. The first index i where nums[i] is not i + 1 gives the answer i + 1.', 'If every index is right, the answer is n + 1.'],
   cx: 'O(n) time, O(1) extra space. Each swap puts one value in its final home, so there are at most n swaps.',
   traps: ['Using "if" in place of "while". The value that arrives by the swap also needs to go home.', 'Testing nums[i] !== i + 1 as the loop condition. With a repeat such as [1, 1], the swap changes nothing and the loop never ends.', 'Computing the home index before checking that the value is between 1 and n.'],
-  follow: 'A second accepted way marks with signs. First replace every value outside 1 to n by n + 1. Then make nums[v − 1] negative for each v. The first positive index gives the answer.',
+  follow: 'A second accepted way marks with signs. First replace every value outside 1 to n by n + 1. Then make nums[v − 1] negative for each v. The first index that still holds a positive number gives the answer.',
   fn: 'firstMissingPositive',
   code: [
     'function firstMissingPositive(nums) {',
@@ -33,7 +34,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [3, 4, -1, 1] }, { nums: [7, 8, 9, 11, 12] }, { nums: [2, 1, 2, 3] }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 7), -1, 8) }),
-  tests: [[{ nums: [1] }, 2], [{ nums: [1, 2, 0] }, 3], [{ nums: [3, 4, -1, 1] }, 2], [{ nums: [7, 8, 9, 11, 12] }, 1], [{ nums: [1, 1] }, 2], [{ nums: [2, 1] }, 3]],
+  tests: [[{ nums: [1] }, 2], [{ nums: [1, 2, 0] }, 3], [{ nums: [3, 4, -1, 1] }, 2], [{ nums: [7, 8, 9, 11, 12] }, 1], [{ nums: [1, 1] }, 2], [{ nums: [2, 1] }, 3], [{ nums: [-1, -2] }, 1], [{ nums: [2, 2] }, 1], [{ nums: [1, 2, 3] }, 4], [{ nums: [0] }, 1]],
   brute: d => { let k = 1; while (d.nums.includes(k)) k++; return k; },
   run(d) {
     const a = d.nums.slice(), n = a.length, F = [], s = rec(F); let asks = 0, res = n + 1;
@@ -43,18 +44,18 @@ DSA.problem({
     for (let i = 0; i < n; i++) {
       for (;;) {
         const v = a[i], inRange = v >= 1 && v <= n, go = inRange && a[v - 1] !== v;
-        const ask = asks++ < 6 ? { ask: { q: `Index ${i} holds ${v}, and n is ${n}. What happens?`, right: go ? SWAP : inRange ? TAKEN : NOHOME, wrong: [SWAP, NOHOME, TAKEN].filter(o => o !== (go ? SWAP : inRange ? TAKEN : NOHOME)) } } : {};
+        const ask = asks++ < 6 ? { ask: { q: `Index ${i} holds ${num(v)}, and n is ${n}. What happens?`, right: go ? SWAP : inRange ? TAKEN : NOHOME, wrong: [SWAP, NOHOME, TAKEN].filter(o => o !== (go ? SWAP : inRange ? TAKEN : NOHOME)) } } : {};
         if (!go) {
-          s(5, !inRange ? `Index ${i} holds ${v}. It is not between 1 and ${n}, so it has no home. Move on.` : v === i + 1 ? `Index ${i} holds ${v}, which is already at home. Move on.` : `Index ${i} holds ${v}, but its home, index ${v - 1}, already holds ${v}. It is a repeat. Move on.`, show(i, inRange ? v - 1 : -1), [['i', i], ['nums[i]', v]], ask);
+          s(5, !inRange ? `Index ${i} holds ${num(v)}. It is not between 1 and ${n}, so it has no home. Move on.` : v === i + 1 ? `Index ${i} holds ${v}, which is already at home. Move on.` : `Index ${i} holds ${v}, but its home, index ${v - 1}, already holds ${v}. It is a repeat. Move on.`, show(i, inRange ? v - 1 : -1), [['i', i], ['nums[i]', v]], ask);
           break;
         }
         const home = v - 1, other = a[home];
         a[i] = other; a[home] = v;
-        s(7, `${v} belongs at index ${home}. Swap: index ${home} now holds ${v}, and index ${i} got ${other}. Check index ${i} again.`, show(i, home), [['i', i], ['home', home], ['nums[i]', a[i]]], ask);
+        s(7, `${v} belongs at index ${home}. Swap: index ${home} now holds ${v}, and index ${i} got ${num(other)}. Check index ${i} again.`, show(i, home), [['i', i], ['home', home], ['nums[i]', a[i]]], ask);
       }
     }
     for (let i = 0; i < n; i++) {
-      if (a[i] !== i + 1) { res = i + 1; s(11, `Index ${i} should hold ${i + 1} but holds ${a[i]}. So ${i + 1} is missing: return ${i + 1}.`, show(i, -1, i), [['i', i]], { end: true }); break; }
+      if (a[i] !== i + 1) { res = i + 1; s(11, `Index ${i} should hold ${i + 1} but holds ${num(a[i])}. So ${i + 1} is missing: return ${i + 1}.`, show(i, -1, i), [['i', i]], { end: true }); break; }
       s(11, `Index ${i} holds ${i + 1}, so ${i + 1} is present.`, show(i, -1), [['i', i]]);
     }
     if (res === n + 1) s(13, `Every value from 1 to ${n} is at home, so the answer is n + 1 = ${n + 1}.`, show(-1, -1), [['n', n]], { end: true });
@@ -64,7 +65,7 @@ DSA.problem({
 
 DSA.problem({
   num: 289,
-  ask: 'A grid holds live cells (1) and dead cells (0). Compute the next step of the Game of Life inside the same grid. All cells change at once, each by counting its eight neighbours.',
+  ask: 'A grid holds live cells (1) and dead cells (0). Compute the next step inside the same grid, all cells at once. A live cell survives with 2 or 3 live neighbours out of eight. A dead cell is born with exactly 3.',
   signals: ['Every cell changes at the same moment, but you can only write one cell at a time.', 'The new value of a cell depends on the old values around it, and no second grid is allowed.'],
   hints: ['If you write the new value at once, the next cell counts a wrong neighbour. What must a changed cell still remember?', 'A cell can hold more than 0 and 1. Pick two new numbers that mean "was alive, now dead" and "was dead, now alive".', 'Write 2 for a live cell that dies and 3 for a dead cell that is born. Count 1 and 2 as live neighbours. In a second pass, turn 2 into 0 and 3 into 1.'],
   idea: 'Each cell stores its old state and its new state in one number. Counting reads only the old state, so the order of the writes does not matter. A second pass keeps only the new state.',
@@ -98,7 +99,7 @@ DSA.problem({
   call: (f, d) => f(d.board),
   presets: [{ board: [[0, 1, 0], [0, 1, 0], [0, 1, 0]] }, { board: [[0, 1, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]] }, { board: [[1, 1], [1, 0]] }],
   gen: () => { const rows = 1 + Math.floor(Math.random() * 4), cols = 1 + Math.floor(Math.random() * 4); return { board: Array.from({ length: rows }, () => R(cols, 0, 1)) }; },
-  tests: [[{ board: [[1]] }, [[0]]], [{ board: [[1, 1], [1, 0]] }, [[1, 1], [1, 1]]], [{ board: [[0, 1, 0], [0, 1, 0], [0, 1, 0]] }, [[0, 0, 0], [1, 1, 1], [0, 0, 0]]], [{ board: [[0, 1, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]] }, [[0, 0, 0], [1, 0, 1], [0, 1, 1], [0, 1, 0]]]],
+  tests: [[{ board: [[1]] }, [[0]]], [{ board: [[1, 1], [1, 0]] }, [[1, 1], [1, 1]]], [{ board: [[0, 1, 0], [0, 1, 0], [0, 1, 0]] }, [[0, 0, 0], [1, 1, 1], [0, 0, 0]]], [{ board: [[0, 1, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]] }, [[0, 0, 0], [1, 0, 1], [0, 1, 1], [0, 1, 0]]], [{ board: [[1, 1, 1]] }, [[0, 1, 0]]], [{ board: [[1, 1, 1], [1, 1, 1], [1, 1, 1]] }, [[1, 0, 1], [0, 0, 0], [1, 0, 1]]], [{ board: [[0]] }, [[0]]]],
   // Independent: read from an untouched copy, with a list of the eight directions.
   brute: d => { const old = d.board, dirs = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]; return old.map((row, r) => row.map((cell, c) => { const k = dirs.filter(([dr, dc]) => (old[r + dr] || [])[c + dc] === 1).length; return k === 3 || (cell === 1 && k === 2) ? 1 : 0; })); },
   run(d) {
@@ -171,7 +172,7 @@ DSA.problem({
     s(6, `The largest pile is ${most}. Each kid now needs one comparison with it.`, show(-1, true), [['most', most], ['extra', ex]]);
     for (let k = 0; k < p.length; k++) {
       const ok = p[k] + ex >= most;
-      const ask = asks++ < 5 ? { ask: { q: `Kid ${k} has ${p[k]}. With ${ex} extra that is ${p[k] + ex}. The largest pile is ${most}. What is pushed?`, right: String(ok), wrong: [String(!ok)] } } : {};
+      const ask = asks++ < 5 ? { ask: { q: `Kid ${k} has ${p[k]} and would get ${ex} extra. The largest pile is ${most}. What is pushed?`, right: String(ok), wrong: [String(!ok)] } } : {};
       out.push(ok);
       s(7, `Kid ${k}: ${p[k]} + ${ex} = ${p[k] + ex}, which ${ok ? (p[k] + ex === most ? 'equals' : 'is more than') : 'is less than'} ${most}${ok && p[k] + ex === most ? '. A tie counts' : ''}. Push ${ok}.`, show(k, true), [['c', p[k]], ['most', most]], ask);
     }
@@ -189,7 +190,7 @@ DSA.problem({
   idea: 'Reading a row from left to right meets its letters in the order they were written. So each row is a list that only grows at its end. The row index moves like a ball between the top and the bottom.',
   steps: ['If there is one row, or at least as many rows as letters, return the string unchanged.', 'Make one empty string per row. Start at row 0, moving down.', 'Add each letter to the current row.', 'At the top row set the step to +1, at the bottom row to −1. Then move the row by the step.', 'Join the rows from top to bottom.'],
   cx: 'O(n) time, O(n) space for the rows.',
-  traps: ['With one row, the top is also the bottom. The step then pushes the row index outside, so return early.', 'Flipping the direction after the move, not before it. The row index then leaves the grid for one step.', 'Building a full grid with spaces. It works but wastes time and memory.'],
+  traps: ['With one row, the top is also the bottom. The step then pushes the row index outside, so return early.', 'Writing step = −step at both ends while the step starts at +1. The flip at row 0 sends the first move to row −1. Set the step as shown, or start it at −1.', 'Building a full grid with spaces. It works but wastes time and memory.'],
   follow: 'Without the row strings: the pattern repeats every 2 × rows − 2 letters. For each row, jump through the string with that period and read its letters directly.',
   fn: 'convert',
   code: [
@@ -229,14 +230,15 @@ DSA.problem({
     };
     s(4, `One empty string for each of the ${nr} rows. Start at row 0 and move down.`, show(-1, 0), [['r', r], ['step', step]]);
     for (let i = 0; i < str.length; i++) {
-      const ch = str[i], turned = i > 0 && (place[i - 1][0] === 0 || place[i - 1][0] === nr - 1);
-      const ask = turned && asks++ < 4 ? { ask: { q: `"${str[i - 1]}" went to row ${place[i - 1][0]}, the ${place[i - 1][0] === 0 ? 'top' : 'bottom'} row. Which row gets "${ch}"?`, right: 'Row ' + r, wrong: [...new Set([place[i - 1][0], Math.min(nr - 1, Math.max(0, 2 * place[i - 1][0] - r))])].filter(x => x !== r).map(x => 'Row ' + x) } } : {};
+      const ch = str[i];
       rows[r] += ch;
-      s(6, `Add "${ch}" to row ${r}. That row is now "${rows[r]}".`, show(i, i + 1), [['ch', ch], ['r', r], ['step', step]], ask);
+      s(6, `Add "${ch}" to row ${r}. That row is now "${rows[r]}".`, show(i, i + 1), [['ch', ch], ['r', r], ['step', step]]);
       const was = r, oldStep = step;
       if (r === 0) step = 1; else if (r === nr - 1) step = -1;
       r += step;
-      s(9, was === 0 ? `Row 0 is the top, so step = 1${oldStep === 1 ? '' : ': the direction flips'}. Move down to row ${r}.` : was === nr - 1 ? `Row ${was} is the bottom, so step = −1: the direction flips. Move up to row ${r}.` : `Row ${was} is in the middle, so the step stays ${step === 1 ? '1' : '−1'}. Move ${step === 1 ? 'down' : 'up'} to row ${r}.`, show(i, i + 1), [['r', r], ['step', step]]);
+      // Ask at the two ends only: that is where the direction is decided.
+      const ask = (was === 0 || was === nr - 1) && asks++ < 4 ? { ask: { q: `"${ch}" went to row ${was}, the ${was === 0 ? 'top' : 'bottom'} row. Which row comes next?`, right: 'Row ' + r, wrong: [...new Set([was, was === 0 ? nr - 1 : 0])].filter(x => x !== r).map(x => 'Row ' + x) } } : {};
+      s(9, was === 0 ? `Row 0 is the top, so step = 1${oldStep === 1 ? '' : ': the direction flips'}. Move down to row ${r}.` : was === nr - 1 ? `Row ${was} is the bottom, so step = −1: the direction flips. Move up to row ${r}.` : `Row ${was} is in the middle, so the step stays ${step === 1 ? '1' : '−1'}. Move ${step === 1 ? 'down' : 'up'} to row ${r}.`, show(i, i + 1), [['r', r], ['step', step]], ask);
     }
     const res = rows.join('');
     r = -1;
@@ -253,7 +255,7 @@ DSA.problem({
   idea: 'A prefix is shared only if every string agrees at every position of it. Checking positions from the left, the first disagreement ends the prefix for good. Everything before it was agreed by all strings.',
   steps: ['Use the first string as the reference.', 'For each position i of it, look at position i of every other string.', 'If one differs or is already finished, return the first i letters of the reference.', 'If no position fails, the whole first string is the prefix.'],
   cx: 'O(total letters) time in the worst case, O(1) extra space.',
-  traps: ['Reading past the end of a shorter string. In JavaScript that gives undefined, which counts as different; in other languages check the length first.', 'Comparing only neighbours and stopping late. Every string must agree with the reference at the position.', 'Forgetting that a list with one string returns that string.'],
+  traps: ['Reading past the end of a shorter string. In JavaScript that gives undefined, which counts as different; in other languages check the length first.', 'Returning one letter too many. When column i fails, only the first i letters are shared, so the cut ends before index i.', 'Forgetting that a list with one string returns that string.'],
   follow: 'Another way: sort the strings and compare only the first and the last one. It is shorter to write, but sorting costs more time.',
   fn: 'longestCommonPrefix',
   code: [
@@ -271,7 +273,7 @@ DSA.problem({
   call: (f, d) => f(d.strs),
   presets: [{ strs: ['flower', 'flow', 'flight'] }, { strs: ['dog', 'racecar', 'car'] }, { strs: ['inter', 'internet', 'interval'] }],
   gen: () => { const str = n => Array.from({ length: n }, () => pick(['a', 'b'])).join(''); const pre = str(Math.floor(Math.random() * 4)); return { strs: Array.from({ length: 1 + Math.floor(Math.random() * 4) }, () => pre + str(Math.floor(Math.random() * 3))) }; },
-  tests: [[{ strs: [''] }, ''], [{ strs: ['a'] }, 'a'], [{ strs: ['flower', 'flow', 'flight'] }, 'fl'], [{ strs: ['dog', 'racecar', 'car'] }, ''], [{ strs: ['ab', 'a'] }, 'a'], [{ strs: ['abc', 'abc'] }, 'abc']],
+  tests: [[{ strs: [''] }, ''], [{ strs: ['a'] }, 'a'], [{ strs: ['flower', 'flow', 'flight'] }, 'fl'], [{ strs: ['dog', 'racecar', 'car'] }, ''], [{ strs: ['ab', 'a'] }, 'a'], [{ strs: ['abc', 'abc'] }, 'abc'], [{ strs: ['a', 'ab'] }, 'a'], [{ strs: ['', 'b'] }, ''], [{ strs: ['ab', 'ac', 'ab'] }, 'a']],
   // Independent: try whole prefixes of the first string, longest first.
   brute: d => { for (let len = d.strs[0].length; len > 0; len--) { const pre = d.strs[0].slice(0, len); if (d.strs.every(t => t.startsWith(pre))) return pre; } return ''; },
   run(d) {
@@ -285,7 +287,7 @@ DSA.problem({
       const ask = asks++ < 5 && strs.length > 1 ? { ask: { q: `Column ${i}: the reference has "${first[i]}". Do all other strings have "${first[i]}" there?`, right: bad < 0 ? 'Yes, the prefix grows' : 'No, stop here', wrong: [bad < 0 ? 'No, stop here' : 'Yes, the prefix grows'] } } : {};
       if (bad >= 0) {
         const res = first.slice(0, i);
-        s(6, `Column ${i}: strs[${bad}] ${i >= strs[bad].length ? 'has already ended' : 'has "' + strs[bad][i] + '"'}, but the reference has "${first[i]}". Return the first ${plural(i, 'letter')}: "${res}".`, show(i, i, bad), [['i', i], ['k', bad]], Object.assign({ end: true }, ask));
+        s(6, `Column ${i}: strs[${bad}] ${i >= strs[bad].length ? 'has already ended' : 'has "' + strs[bad][i] + '"'}, but the reference has "${first[i]}". ${i ? `Return the first ${plural(i, 'letter')}: "${res}".` : 'No column agreed, so return the empty string.'}`, show(i, i, bad), [['i', i], ['k', bad]], Object.assign({ end: true }, ask));
         F.res = res; return F;
       }
       s(strs.length > 1 ? 6 : 4, strs.length > 1 ? `Column ${i}: every other string also has "${first[i]}". The shared prefix is now "${first.slice(0, i + 1)}".` : `Column ${i}: there is no other string to compare with, so "${first[i]}" is kept.`, show(i + 1, -1, -1), [['i', i]], ask);

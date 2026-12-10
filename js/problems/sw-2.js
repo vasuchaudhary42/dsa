@@ -34,7 +34,7 @@ DSA.problem({
   call: (f, d) => f(d.target, d.nums),
   presets: [{ target: 7, nums: [2, 3, 1, 2, 4, 3] }, { target: 11, nums: [1, 1, 1, 1, 1, 1] }, { target: 4, nums: [1, 4, 4] }],
   gen: () => ({ target: rnd(3, 15), nums: R(rnd(1, 8), 1, 6) }),
-  tests: [[{ target: 7, nums: [2, 3, 1, 2, 4, 3] }, 2], [{ target: 4, nums: [1, 4, 4] }, 1], [{ target: 11, nums: [1, 1, 1, 1, 1, 1, 1, 1] }, 0], [{ target: 1, nums: [1] }, 1], [{ target: 15, nums: [1, 2, 3, 4, 5] }, 5]],
+  tests: [[{ target: 7, nums: [2, 3, 1, 2, 4, 3] }, 2], [{ target: 4, nums: [1, 4, 4] }, 1], [{ target: 11, nums: [1, 1, 1, 1, 1, 1, 1, 1] }, 0], [{ target: 1, nums: [1] }, 1], [{ target: 15, nums: [1, 2, 3, 4, 5] }, 5], [{ target: 5, nums: [3] }, 0], [{ target: 6, nums: [1, 1, 1, 9, 1] }, 1]],
   brute: d => { const a = d.nums; let best = 0; for (let i = 0; i < a.length; i++) { let sum = 0; for (let j = i; j < a.length; j++) { sum += a[j]; if (sum >= d.target) { if (!best || j - i + 1 < best) best = j - i + 1; break; } } } return best; },
   run(d) {
     const a = d.nums, t = d.target, n = a.length, F = [], s = rec(F); let left = 0, sum = 0, best = Infinity, bl = -1;
@@ -152,7 +152,7 @@ DSA.problem({
   idea: 'need holds, for each letter, the count in p minus the count in the window. missing is the sum of the positive values. A window as long as p with missing 0 has every letter of p, and it has no room for anything else.',
   steps: ['Fill need with the letter counts of p, and set missing to the length of p.', 'For each index i: if the window still lacks s[i], lower missing. Then lower need for s[i].', 'If the window is now too long, raise need for the letter at i − p.length. If that need is above 0, raise missing.', 'If missing is 0, record the start i − p.length + 1.'],
   cx: 'O(n) time for a string of length n. O(1) space, because there are at most 26 letters.',
-  traps: ['Sorting every window: that costs O(n × k log k) and misses the point of the window.', 'Lowering missing for every letter that enters. An extra copy does not help, so check that need is above 0 first.', 'Recording the index i. The answer is the start of the window, i − p.length + 1.'],
+  traps: ['Sorting every window. With k as the length of p, that costs O(n × k log k) and misses the point of the window.', 'Lowering missing for every letter that enters. An extra copy does not help, so check that need is above 0 first.', 'Recording the index i. The answer is the start of the window, i − p.length + 1.'],
   follow: 'Another well-known version keeps two arrays of 26 counts and compares them after every step. It is O(26 × n) and easier to write. Permutation in String (567) is the same task with a yes or no answer.',
   fn: 'findAnagrams',
   code: [
@@ -177,7 +177,7 @@ DSA.problem({
   call: (f, d) => f(d.s, d.p),
   presets: [{ s: 'cbaebabacd', p: 'abc' }, { s: 'abab', p: 'ab' }, { s: 'aabaa', p: 'aa' }],
   gen: () => ({ s: word(rnd(1, 9), 'abc'), p: word(rnd(1, 3), 'abc') }),
-  tests: [[{ s: 'cbaebabacd', p: 'abc' }, [0, 6]], [{ s: 'abab', p: 'ab' }, [0, 1, 2]], [{ s: 'a', p: 'a' }, [0]], [{ s: 'ab', p: 'abc' }, []], [{ s: 'aabaa', p: 'aa' }, [0, 3]]],
+  tests: [[{ s: 'cbaebabacd', p: 'abc' }, [0, 6]], [{ s: 'abab', p: 'ab' }, [0, 1, 2]], [{ s: 'a', p: 'a' }, [0]], [{ s: 'ab', p: 'abc' }, []], [{ s: 'aabaa', p: 'aa' }, [0, 3]], [{ s: 'baa', p: 'aa' }, [1]], [{ s: 'abc', p: 'd' }, []]],
   brute: d => { const k = d.p.length, want = sorted(d.p), out = []; for (let i = 0; i + k <= d.s.length; i++) if (sorted(d.s.slice(i, i + k)) === want) out.push(i); return out; },
   run(d) {
     const str = d.s, p = d.p, k = p.length, n = str.length, F = [], s = rec(F), need = new Map(), out = [];
@@ -194,7 +194,7 @@ DSA.problem({
       const enter = str[i], before = need.get(enter) || 0;
       if (before > 0) missing--;
       need.set(enter, before - 1);
-      s(8, before > 0 ? `"${enter}" enters. The window lacked ${before} of it, so missing falls to ${missing}.` : `"${enter}" enters, but the window did not lack it. Its need goes to ${before - 1}, which marks an extra copy. missing stays ${missing}.`, show(i, 'on'), vars(i),
+      s(8, before > 0 ? `"${enter}" enters. The window lacked ${before} of it, so missing falls to ${missing}.` : `"${enter}" enters, but the window did not lack it. Its need goes to −${1 - before}: the window has more of it than p needs. missing stays ${missing}.`, show(i, 'on'), vars(i),
         { ask: { q: `"${enter}" at index ${i} enters the window. Its need count is ${before}. What happens to missing?`, right: before > 0 ? 'It falls by 1' : 'It stays the same', wrong: [before > 0 ? 'It stays the same' : 'It falls by 1', 'It rises by 1'] } });
       if (i >= k) {
         const leave = str[i - k];
@@ -252,7 +252,7 @@ DSA.problem({
   call: (f, d) => f(d.s1, d.s2),
   presets: [{ s1: 'ab', s2: 'eidbaooo' }, { s1: 'ab', s2: 'eidboaoo' }, { s1: 'abc', s2: 'ccabcb' }],
   gen: () => ({ s1: word(rnd(1, 3), 'abc'), s2: word(rnd(1, 8), 'abc') }),
-  tests: [[{ s1: 'ab', s2: 'eidbaooo' }, true], [{ s1: 'ab', s2: 'eidboaoo' }, false], [{ s1: 'a', s2: 'a' }, true], [{ s1: 'abc', s2: 'ab' }, false], [{ s1: 'adc', s2: 'dcda' }, true], [{ s1: 'ab', s2: 'ccba' }, true]],
+  tests: [[{ s1: 'ab', s2: 'eidbaooo' }, true], [{ s1: 'ab', s2: 'eidboaoo' }, false], [{ s1: 'a', s2: 'a' }, true], [{ s1: 'abc', s2: 'ab' }, false], [{ s1: 'adc', s2: 'dcda' }, true], [{ s1: 'ab', s2: 'ccba' }, true], [{ s1: 'aa', s2: 'aba' }, false], [{ s1: 'aab', s2: 'cbaab' }, true]],
   brute: d => { const k = d.s1.length, want = sorted(d.s1); for (let i = 0; i + k <= d.s2.length; i++) if (sorted(d.s2.slice(i, i + k)) === want) return true; return false; },
   run(d) {
     const s1 = d.s1, s2 = d.s2, k = s1.length, n = s2.length, F = [], s = rec(F), code = t => t.charCodeAt(0) - 97;
@@ -260,7 +260,7 @@ DSA.problem({
     const want = new Array(26).fill(0), have = new Array(26).fill(0); let matches = 0, lo = 0;
     const table = () => G('letter counts (letters not shown are 0 in both rows)', [letters.map(c => ({ v: want[code(c)], c: '' })), letters.map(c => ({ v: have[code(c)], c: have[code(c)] === want[code(c)] ? 'hit' : 'bad' }))], { rh: ['want (s1)', 'have (window)'], ch: letters });
     const show = (hi, mark, win) => [A('s2', s2.split(''), { cls: x => (x === mark ? 'on' : x >= lo && x <= hi ? win || 'sel' : x < lo ? 'pre' : ''), ptrs: inRange([{ n: 'i', i: hi, c: 'p1' }], n) }), A('s1', s1.split('')), table()];
-    const vars = () => [['k', k], ['matches', matches], ['window', `"${s2.slice(lo, lo + k)}"`]];
+    const vars = hi => [['k', k], ['matches', matches], ['window', `"${s2.slice(lo, hi + 1)}"`]];
     if (k > n) {
       s(2, `s1 has ${k} letters and s2 has only ${n}. No window of s2 is long enough, so return false.`, [A('s2', s2.split('')), A('s1', s1.split(''))], [['k', k]], { end: true });
       F.res = false; return F;
@@ -268,25 +268,25 @@ DSA.problem({
     for (let i = 0; i < k; i++) { want[code(s1[i])]++; have[code(s2[i])]++; }
     s(7, `Count the letters of s1 into want. Count the first ${k} letter${k === 1 ? '' : 's'} of s2, "${s2.slice(0, k)}", into have.`, show(k - 1, -1), [['k', k]]);
     for (let c = 0; c < 26; c++) if (want[c] === have[c]) matches++;
-    s(10, `${matches} of the 26 letters have equal counts. A letter that is in neither string is 0 in both rows, so it matches too.`, show(k - 1, -1), vars());
+    s(10, `${matches} of the 26 letters have equal counts. A letter that is in neither string is 0 in both rows, so it matches too.`, show(k - 1, -1), vars(k - 1));
     let res = null;
     for (let i = k; i < n; i++) {
-      if (matches === 26) { res = true; s(12, `matches is 26, so every count is equal. The window "${s2.slice(lo, lo + k)}" is a rearrangement of s1. Return true.`, show(i - 1, -1, 'hit'), vars(), { end: true }); break; }
+      if (matches === 26) { res = true; s(12, `matches is 26, so every count is equal. The window "${s2.slice(lo, lo + k)}" is a rearrangement of s1. Return true.`, show(i - 1, -1, 'hit'), vars(i - 1), { end: true }); break; }
       const add = code(s2[i]), drop = code(s2[i - k]), wasEq = have[add] === want[add];
       have[add]++;
       const up = have[add] === want[add];
       if (up) matches++; else if (wasEq) matches--;
-      s(up ? 15 : 16, `"${s2[i]}" enters: have is ${have[add]}, want is ${want[add]}. ${up ? `They are equal now, so matches rises to ${matches}.` : wasEq ? `They were equal before, so matches falls to ${matches}.` : `They were different before and still are, so matches stays ${matches}.`}`, show(i, i), vars(),
+      s(up ? 15 : 16, `"${s2[i]}" enters: have is ${have[add]}, want is ${want[add]}. ${up ? `They are equal now, so matches rises to ${matches}.` : wasEq ? `They were equal before, so matches falls to ${matches}.` : `They were different before and still are, so matches stays ${matches}.`}`, show(i, i), vars(i),
         { ask: { q: `"${s2[i]}" enters the window. Its have count goes from ${have[add] - 1} to ${have[add]}, and want is ${want[add]}. What happens to matches?`, right: up ? 'It rises by 1' : wasEq ? 'It falls by 1' : 'It stays the same', wrong: ['It rises by 1', 'It falls by 1', 'It stays the same'].filter(o => o !== (up ? 'It rises by 1' : wasEq ? 'It falls by 1' : 'It stays the same')) } });
       const wasEq2 = have[drop] === want[drop];
       have[drop]--; lo = i - k + 1;
       const up2 = have[drop] === want[drop];
       if (up2) matches++; else if (wasEq2) matches--;
-      s(up2 ? 18 : 19, `"${s2[i - k]}" at index ${i - k} leaves: have is ${have[drop]}, want is ${want[drop]}. ${up2 ? `They are equal now, so matches rises to ${matches}.` : wasEq2 ? `They were equal before, so matches falls to ${matches}.` : `They were different before and still are, so matches stays ${matches}.`}`, show(i, -1), vars());
+      s(up2 ? 18 : 19, `"${s2[i - k]}" at index ${i - k} leaves: have is ${have[drop]}, want is ${want[drop]}. ${up2 ? `They are equal now, so matches rises to ${matches}.` : wasEq2 ? `They were equal before, so matches falls to ${matches}.` : `They were different before and still are, so matches stays ${matches}.`}`, show(i, -1), vars(i));
     }
     if (res === null) {
       res = matches === 26;
-      s(21, res ? `The loop is over and matches is 26. The last window "${s2.slice(lo, lo + k)}" is a rearrangement of s1, so return true.` : `The loop is over and matches is ${matches}, not 26. No window had the letters of s1, so return false.`, show(n - 1, -1, res ? 'hit' : 'pre'), vars(), { end: true });
+      s(21, res ? `The loop is over and matches is 26. The last window "${s2.slice(lo, lo + k)}" is a rearrangement of s1, so return true.` : `The loop is over and matches is ${matches}, not 26. No window had the letters of s1, so return false.`, show(n - 1, -1, res ? 'hit' : 'pre'), vars(n - 1), { end: true });
     }
     F.res = res; return F;
   },

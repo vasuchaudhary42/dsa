@@ -47,10 +47,10 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.k),
   presets: [{ nums: [4, 5, 0, -2, -3, 1], k: 5 }, { nums: [3, 1, 2, -6, 4], k: 3 }, { nums: [5], k: 9 }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 7), -4, 6), k: 2 + Math.floor(Math.random() * 4) }),
-  tests: [[{ nums: [4, 5, 0, -2, -3, 1], k: 5 }, 7], [{ nums: [5], k: 9 }, 0], [{ nums: [1, 2, 3], k: 1 }, 6], [{ nums: [-1, 2, 9], k: 2 }, 2], [{ nums: [0], k: 4 }, 1]],
+  tests: [[{ nums: [4, 5, 0, -2, -3, 1], k: 5 }, 7], [{ nums: [5], k: 9 }, 0], [{ nums: [1, 2, 3], k: 1 }, 6], [{ nums: [-1, 2, 9], k: 2 }, 2], [{ nums: [0], k: 4 }, 1], [{ nums: [-5, 5, -5], k: 5 }, 6], [{ nums: [-1, -1, 2], k: 3 }, 1]],
   brute: d => { let c = 0; for (let i = 0; i < d.nums.length; i++) { let sum = 0; for (let j = i; j < d.nums.length; j++) { sum += d.nums[j]; if (Number.isInteger(sum / d.k)) c++; } } return c; },
   run(d) {
-    const a = d.nums, k = d.k, F = [], s = rec(F), count = new Array(k).fill(0), rems = [0]; let rem = 0, ans = 0;
+    const a = d.nums, k = d.k, F = [], s = rec(F), count = new Array(k).fill(0), rems = [0]; let rem = 0, ans = 0, asked = 0;
     const show = (i, match) => [
       A('nums', a, { cls: x => (x === i ? 'on' : x < i ? 'pre' : ''), ptrs: i >= 0 && i < a.length ? [{ n: 'x', i, c: 'p1' }] : [] }),
       A('remainder of each prefix (cell 0 is the empty prefix)', rems, { cls: (x, v) => (x === rems.length - 1 && i >= 0 && i < a.length ? 'on' : match && v === rem ? 'hit' : '') }),
@@ -65,11 +65,11 @@ DSA.problem({
       s(6, `${old} + ${x < 0 ? '(' + x + ')' : x} = ${old + x}. ${raw < 0 ? `JavaScript gives ${old + x} % ${k} = ${raw}, so add ${k}: rem = ${rem}.` : `Its remainder after division by ${k} is ${rem}.`}`, show(i), [['x', x], ['rem', rem], ['ans', ans]]);
       const add = count[rem]; ans += add;
       s(7, add ? `${add === 1 ? '1 earlier prefix has' : add + ' earlier prefixes have'} remainder ${rem}. Each one starts a piece ending here with a sum divisible by ${k}. ans = ${ans}.` : `No earlier prefix has remainder ${rem}, so no valid piece ends here. ans stays ${ans}.`, show(i, true), [['x', x], ['rem', rem], ['ans', ans]],
-        { ask: { q: `The remainder is now ${rem}. How many valid pieces end at index ${i}?`, right: String(add), wrong: others(add, [add + 1, add + 2, i + 1, 0]) } });
+        asked++ < 4 ? { ask: { q: `The remainder is now ${rem}. How many valid pieces end at index ${i}?`, right: String(add), wrong: others(add, [add + 1, add + 2, i + 1, 0]) } } : {});
       count[rem]++;
       s(8, `Record this prefix: count[${rem}] = ${count[rem]}. Later prefixes with remainder ${rem} can pair with it.`, show(i), [['rem', rem], ['ans', ans]]);
     }
-    s(10, `${plural(ans, 'piece')} of the array ${ans === 1 ? 'has' : 'have'} a sum divisible by ${k}.`, show(a.length), [['ans', ans]], { end: true });
+    s(10, ans ? `${plural(ans, 'piece')} of the array ${ans === 1 ? 'has' : 'have'} a sum divisible by ${k}. Return ${ans}.` : `No piece of the array has a sum divisible by ${k}. Return 0.`, show(a.length), [['ans', ans]], { end: true });
     F.res = ans; return F;
   },
 });
@@ -105,7 +105,7 @@ DSA.problem({
   call: (f, d) => f(d.trips, d.capacity),
   presets: [{ trips: [[2, 1, 5], [3, 3, 7]], capacity: 4 }, { trips: [[2, 1, 5], [3, 5, 7], [1, 0, 3]], capacity: 3 }, { trips: [[3, 2, 7], [3, 7, 8], [5, 3, 8]], capacity: 11 }],
   gen: () => ({ trips: Array.from({ length: 1 + Math.floor(Math.random() * 4) }, () => { const from = Math.floor(Math.random() * 7); return [1 + Math.floor(Math.random() * 4), from, from + 1 + Math.floor(Math.random() * (8 - from))]; }), capacity: 3 + Math.floor(Math.random() * 6) }),
-  tests: [[{ trips: [[2, 1, 5], [3, 3, 7]], capacity: 4 }, false], [{ trips: [[2, 1, 5], [3, 3, 7]], capacity: 5 }, true], [{ trips: [[2, 1, 5], [3, 5, 7]], capacity: 3 }, true], [{ trips: [[4, 0, 1]], capacity: 3 }, false], [{ trips: [[3, 2, 7], [3, 7, 9], [8, 3, 9]], capacity: 11 }, true]],
+  tests: [[{ trips: [[2, 1, 5], [3, 3, 7]], capacity: 4 }, false], [{ trips: [[2, 1, 5], [3, 3, 7]], capacity: 5 }, true], [{ trips: [[2, 1, 5], [3, 5, 7]], capacity: 3 }, true], [{ trips: [[4, 0, 1]], capacity: 3 }, false], [{ trips: [[3, 0, 1]], capacity: 3 }, true], [{ trips: [[2, 0, 4], [2, 2, 6], [2, 4, 8]], capacity: 4 }, true], [{ trips: [[9, 3, 4], [1, 0, 1000]], capacity: 9 }, false], [{ trips: [[3, 2, 7], [3, 7, 9], [8, 3, 9]], capacity: 11 }, true]],
   // Slow and independent: stand at every point of the road and count who is in the car there.
   brute: d => { for (let x = 0; x <= 1000; x++) { const inCar = d.trips.filter(t => t[1] <= x && x < t[2]).reduce((sum, t) => sum + t[0], 0); if (inCar > d.capacity) return false; } return true; },
   run(d) {
@@ -147,7 +147,7 @@ DSA.problem({
 
 DSA.problem({
   num: 238,
-  ask: 'For each position of an array, return the product of all the other values. Do not use division, and finish in one pass each way.',
+  ask: 'For each position of an array, return the product of all the other values. Division is not allowed, and the time must be O(n).',
   signals: ['Each answer needs everything on the left and everything on the right of a position.', 'Division is not allowed, or zeros make it unsafe.'],
   hints: ['Split "all the other values" into two groups around position i. What are the two groups?', 'They are the values before i and the values after i. A running product from the left gives the first group for every i.', 'Pass one, left to right: store the product of everything before i. Pass two, right to left: multiply each cell by the product of everything after i.'],
   idea: 'The product of all values except the one at i is the product of the left part times the product of the right part. A running product gives the left part of every position in one pass. A second pass from the right gives the right part.',
@@ -175,7 +175,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [1, 2, 3, 4] }, { nums: [-1, 1, 0, -3, 3] }, { nums: [2, 5] }],
   gen: () => ({ nums: R(2 + Math.floor(Math.random() * 5), -3, 5) }),
-  tests: [[{ nums: [1, 2, 3, 4] }, [24, 12, 8, 6]], [{ nums: [-1, 1, 0, -3, 3] }, [0, 0, 9, 0, 0]], [{ nums: [2, 3] }, [3, 2]], [{ nums: [0, 0] }, [0, 0]], [{ nums: [5, -2, 4] }, [-8, 20, -10]]],
+  tests: [[{ nums: [1, 2, 3, 4] }, [24, 12, 8, 6]], [{ nums: [-1, 1, 0, -3, 3] }, [0, 0, 9, 0, 0]], [{ nums: [2, 3] }, [3, 2]], [{ nums: [0, 0] }, [0, 0]], [{ nums: [5, -2, 4] }, [-8, 20, -10]], [{ nums: [4, 0, 2] }, [0, 8, 0]], [{ nums: [-1, -1] }, [-1, -1]]],
   // The + 0 turns −0 into 0, so the printed answer never shows a minus zero.
   brute: d => d.nums.map((_, i) => d.nums.filter((_v, j) => j !== i).reduce((p, v) => p * v, 1) + 0),
   run(d) {
@@ -189,7 +189,7 @@ DSA.problem({
     s(3, 'left is the product of everything before index i. Nothing is before index 0, so it starts at 1.', show(-1), [['left', left]]);
     for (let i = 0; i < n; i++) {
       out[i] = z(left); done[i] = 1;
-      s(5, `Before index ${i} there is ${mul(0, i - 1)}. Its product is ${z(left)}, so out[${i}] = ${z(left)}.`, show(i, 'L'), [['i', i], ['left', z(left)]],
+      s(5, i === 0 ? 'Nothing is before index 0. A product of no values is 1, so out[0] = 1.' : `Before index ${i} there is ${mul(0, i - 1)}. Its product is ${z(left)}, so out[${i}] = ${z(left)}.`, show(i, 'L'), [['i', i], ['left', z(left)]],
         i >= 1 && i <= 3 ? { ask: { q: `out[${i}] gets the product of everything before index ${i}. What is written?`, right: String(z(left)), wrong: others(z(left), [z(left * a[i]), a[i], a[i - 1], z(left) + 1]) } } : {});
       const old = left; left *= a[i];
       s(6, `Take nums[${i}] into the running product: ${z(old)} × ${a[i] < 0 ? '(' + a[i] + ')' : a[i]} = ${z(left)}.${i < n - 1 ? ` It is ready for index ${i + 1}.` : ' The first pass is done.'}`, show(i), [['i', i], ['left', z(left)]]);
@@ -197,7 +197,7 @@ DSA.problem({
     s(8, 'Each cell of out holds its left part. Now right is the product of everything after index i. It starts at 1.', show(-1), [['right', right]]);
     for (let i = n - 1; i >= 0; i--) {
       const before = out[i]; out[i] = z(out[i] * right); done[i] = 2;
-      s(10, `After index ${i} there is ${mul(i + 1, n - 1)}, product ${z(right)}. out[${i}] = ${before} × ${z(right) < 0 ? '(' + z(right) + ')' : z(right)} = ${out[i]}.`, show(i, 'R'), [['i', i], ['right', z(right)]],
+      s(10, `${i === n - 1 ? `Nothing is after index ${i}, so right is still 1.` : `After index ${i} there is ${mul(i + 1, n - 1)}, product ${z(right)}.`} out[${i}] = ${before} × ${z(right) < 0 ? '(' + z(right) + ')' : z(right)} = ${out[i]}.`, show(i, 'R'), [['i', i], ['right', z(right)]],
         i === n - 2 || i === 0 ? { ask: { q: `out[${i}] holds ${before}, the left part. The product of everything after index ${i} is ${z(right)}. What is out[${i}] now?`, right: String(out[i]), wrong: others(out[i], [before + z(right), z(out[i] * a[i]), before, z(right), out[i] + 1]) } } : {});
       const old = right; right *= a[i];
       s(11, `Take nums[${i}] into the running product: ${z(old)} × ${a[i] < 0 ? '(' + a[i] + ')' : a[i]} = ${z(right)}.${i > 0 ? ` It is ready for index ${i - 1}.` : ''}`, show(i), [['i', i], ['right', z(right)]]);

@@ -37,7 +37,7 @@ DSA.problem({
   call: (f, d) => { const c = d.chars.slice(), n = f(c); return c.slice(0, n).join(''); },
   presets: [{ chars: ['a', 'a', 'b', 'b', 'b', 'c'] }, { chars: ['a', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b'] }, { chars: ['x', 'y', 'z'] }],
   gen: () => { const out = [], groups = 1 + Math.floor(Math.random() * 4); for (let g = 0; g < groups; g++) { const c = pick(['a', 'b', 'c']), len = Math.random() < 0.08 ? 10 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 3); for (let k = 0; k < len; k++) out.push(c); } return { chars: out }; },
-  tests: [[{ chars: ['a'] }, 'a'], [{ chars: ['a', 'a', 'b', 'b', 'c', 'c', 'c'] }, 'a2b2c3'], [{ chars: ['a', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b'] }, 'ab12'], [{ chars: ['a', 'b', 'c'] }, 'abc'], [{ chars: ['a', 'a', 'a', 'b', 'a', 'a'] }, 'a3ba2']],
+  tests: [[{ chars: ['a'] }, 'a'], [{ chars: ['a', 'a', 'b', 'b', 'c', 'c', 'c'] }, 'a2b2c3'], [{ chars: ['a', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b', 'b'] }, 'ab12'], [{ chars: ['a', 'b', 'c'] }, 'abc'], [{ chars: ['a', 'a', 'a', 'b', 'a', 'a'] }, 'a3ba2'], [{ chars: ['z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z'] }, 'z10']],
   brute: d => d.chars.join('').replace(/(.)\1*/g, (group, c) => c + (group.length > 1 ? group.length : '')),
   run(d) {
     const c = d.chars.slice(), n = c.length, F = [], s = rec(F); let w = 0, r = 0, lo = 0;
@@ -68,7 +68,7 @@ DSA.problem({
   idea: 'In sorted order, moving j makes the gap bigger and moving i makes it smaller. So each move goes toward k and no pair is missed. Moving i past its copies after a match makes sure each value starts only one pair.',
   steps: ['Sort the array.', 'Set i = 0 and j = 1.', 'If i and j are the same index, or the gap is below k, move j.', 'If the gap is above k, move i.', 'If the gap equals k, count it. Then move i until its value changes.', 'Stop when a pointer leaves the array.'],
   cx: 'O(n log n) time for the sort. The two pointers add O(n). Extra space is O(1) besides the sort.',
-  traps: ['Letting i and j stand on the same index when k is 0. A value is not a pair with itself.', 'Counting the same pair again for every copy. Skip the copies of nums[i] after a match.', 'Using the opposite-ends pattern. Here both pointers move right, because the target is a gap and not a sum.'],
+  traps: ['Letting i and j stand on the same index when k is 0. One value alone is not a pair.', 'Counting the same pair again for every copy. Skip the copies of nums[i] after a match.', 'Using the opposite-ends pattern. Here both pointers move right, because the target is a gap and not a sum.'],
   follow: 'The O(n) version counts every value in a map. For k = 0, count the values seen twice or more. For k > 0, count the values v where v + k is also a key.',
   fn: 'findPairs',
   code: [
@@ -91,7 +91,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.k),
   presets: [{ nums: [3, 1, 4, 1, 5], k: 2 }, { nums: [1, 3, 1, 5, 4], k: 0 }, { nums: [1, 2, 3, 4, 5], k: 1 }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 7), 1, 7), k: Math.floor(Math.random() * 4) }),
-  tests: [[{ nums: [3, 1, 4, 1, 5], k: 2 }, 2], [{ nums: [1, 2, 3, 4, 5], k: 1 }, 4], [{ nums: [1, 3, 1, 5, 4], k: 0 }, 1], [{ nums: [7], k: 0 }, 0], [{ nums: [1, 1, 1, 2, 2], k: 0 }, 2], [{ nums: [-1, -2, -3], k: 1 }, 2]],
+  tests: [[{ nums: [3, 1, 4, 1, 5], k: 2 }, 2], [{ nums: [1, 2, 3, 4, 5], k: 1 }, 4], [{ nums: [1, 3, 1, 5, 4], k: 0 }, 1], [{ nums: [7], k: 0 }, 0], [{ nums: [1, 1, 1, 2, 2], k: 0 }, 2], [{ nums: [-1, -2, -3], k: 1 }, 2], [{ nums: [1, 1, 3, 3], k: 2 }, 1], [{ nums: [1, 2], k: 5 }, 0]],
   brute: d => { const seen = new Set(); for (let x = 0; x < d.nums.length; x++) for (let y = x + 1; y < d.nums.length; y++) if (Math.abs(d.nums[x] - d.nums[y]) === d.k) seen.add(Math.min(d.nums[x], d.nums[y]) + ',' + Math.max(d.nums[x], d.nums[y])); return seen.size; },
   run(d) {
     const a = d.nums.slice(), k = d.k, n = a.length, F = [], s = rec(F), pairs = []; let i = 0, j = 1, count = 0, shown = 0;
@@ -99,12 +99,12 @@ DSA.problem({
     const vars = () => [['i', i], ['j', j], ['k', k], ['count', count]];
     a.sort((x, y) => x - y);
     s(2, `Sort first: [${a.join(', ')}]. Now a bigger index never has a smaller value.`, [row('nums (sorted)', a), L('pairs found', pairs)], [['k', k]]);
-    s(3, `i starts at index 0 and j at index 1. The target gap is k = ${k}.`, show(), vars());
+    s(3, n > 1 ? `i starts at index 0 and j at index 1. The target gap is k = ${k}.` : 'i starts at index 0 and j at index 1. The array has one value, so j is already outside it.', show(), vars());
     while (i < n && j < n) {
       const gap = a[j] - a[i], same = i === j;
       const right = same || gap < k ? 'j moves right' : gap > k ? 'i moves right' : 'Count a pair';
       const ask = shown++ < 6 ? { ask: { q: same ? `i and j are both on index ${i}. What happens?` : j < i ? `j is behind i, so the gap ${a[j]} − ${a[i]} is below k = ${k}. What happens?` : `nums[j] − nums[i] = ${a[j]} − ${a[i]} = ${gap}, and k = ${k}. What happens?`, right, wrong: ['j moves right', 'i moves right', 'Count a pair'].filter(x => x !== right) } } : {};
-      if (same || gap < k) { j++; s(6, same ? `i and j were on the same index ${i}. A value is no pair with itself, so j moves to ${j}.` : j - 1 < i ? `j was behind i after the skip, so the gap ${a[j - 1]} − ${a[i]} is below ${k}. j moves ${j < n ? 'to index ' + j : 'past the end'} to catch up.` : `Gap ${a[j - 1]} − ${a[i]} = ${gap} is below ${k}. j moves ${j < n ? 'to index ' + j : 'past the end'} for a bigger value.`, show(), vars(), ask); }
+      if (same || gap < k) { j++; s(6, same ? `i and j were on the same index ${i}. One value alone is not a pair, so j moves ${j < n ? 'to index ' + j : 'past the end'}.` : j - 1 < i ? `j was behind i after the skip, so the gap ${a[j - 1]} − ${a[i]} is below ${k}. j moves ${j < n ? 'to index ' + j : 'past the end'} to catch up.` : `Gap ${a[j - 1]} − ${a[i]} = ${gap} is below ${k}, so a bigger right value is needed. j moves ${j < n ? 'to index ' + j : 'past the end'}.`, show(), vars(), ask); }
       else if (gap > k) { i++; s(7, `Gap ${a[j]} − ${a[i - 1]} = ${gap} is above ${k}. i moves to index ${i} to make the gap smaller.`, show(), vars(), ask); }
       else {
         count++; pairs.push(`(${a[i]}, ${a[j]})`);
@@ -124,10 +124,10 @@ DSA.problem({
   ask: 'Change an array of numbers into the next arrangement in dictionary order, in place. If the array is already the largest arrangement, change it into the smallest one, which is sorted going up.',
   signals: ['The words "next permutation" or "next larger arrangement of the same digits".', 'The change must be as small as possible, so it happens as far right as possible.'],
   hints: ['To grow by the smallest amount, should you change a position near the left or near the right?', 'Scan from the right. As long as values keep rising toward the left, that tail is already at its largest. The first value that dips can grow.', 'Find the first dip from the right, at i. Swap it with the rightmost value bigger than it. Then reverse everything after i.'],
-  idea: 'The tail after the dip falls from left to right, so it cannot grow on its own. The dip must grow, by as little as possible: swap it with the smallest bigger value in the tail. The tail still falls after the swap, so reversing it gives its smallest order.',
+  idea: 'The tail after the dip never rises from left to right, so it is already at its largest. The dip must grow, by as little as possible: swap it with the smallest bigger value in the tail. The tail still never rises after the swap, so reversing it gives its smallest order.',
   steps: ['Move i left from the second last index while nums[i] ≥ nums[i + 1].', 'If i is still inside the array, move j left from the end until nums[j] > nums[i]. Swap the two.', 'Reverse the part after index i with two pointers that move inward.'],
   cx: 'O(n) time, O(1) extra space.',
-  traps: ['Using > in place of ≥ in the first scan. With equal neighbours the scan stops too early and the result is not larger.', 'Sorting the tail. It is already in falling order, so a reversal is enough and is O(n).', 'Forgetting the case with no dip. Then the swap is skipped and the whole array is reversed.'],
+  traps: ['Using > in place of ≥ in the first scan. With equal neighbours the scan stops too early and the result is not larger.', 'Sorting the tail. It already goes from large to small, so a reversal is enough and is O(n).', 'Forgetting the case with no dip. Then the swap is skipped and the whole array is reversed.'],
   follow: 'They may ask for the previous permutation. Flip every comparison: find the first rise from the right, swap with the rightmost smaller value, then reverse the tail.',
   fn: 'nextPermutation',
   code: [
@@ -150,7 +150,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [1, 3, 5, 4, 2] }, { nums: [3, 2, 1] }, { nums: [1, 5, 1] }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 6), 1, 5) }),
-  tests: [[{ nums: [1, 2, 3] }, [1, 3, 2]], [{ nums: [3, 2, 1] }, [1, 2, 3]], [{ nums: [1, 1, 5] }, [1, 5, 1]], [{ nums: [1] }, [1]], [{ nums: [1, 3, 5, 4, 2] }, [1, 4, 2, 3, 5]], [{ nums: [2, 3, 1, 3, 3] }, [2, 3, 3, 1, 3]]],
+  tests: [[{ nums: [1, 2, 3] }, [1, 3, 2]], [{ nums: [3, 2, 1] }, [1, 2, 3]], [{ nums: [1, 1, 5] }, [1, 5, 1]], [{ nums: [1] }, [1]], [{ nums: [1, 3, 5, 4, 2] }, [1, 4, 2, 3, 5]], [{ nums: [2, 3, 1, 3, 3] }, [2, 3, 3, 1, 3]], [{ nums: [2, 2] }, [2, 2]]],
   // Slow and independent: build every arrangement, sort them, and take the one after the input.
   brute: d => { const all = new Set(), go = (rest, cur) => { if (!rest.length) { all.add(JSON.stringify(cur)); return; } rest.forEach((v, x) => go(rest.filter((_, y) => y !== x), cur.concat(v))); }; go(d.nums, []); const cmp = (p, q) => { for (let x = 0; x < p.length; x++) if (p[x] !== q[x]) return p[x] - q[x]; return 0; }; const list = [...all].map(t => JSON.parse(t)).sort(cmp), at = list.findIndex(p => cmp(p, d.nums) === 0); return list[(at + 1) % list.length]; },
   run(d) {
@@ -160,7 +160,7 @@ DSA.problem({
     while (i >= 0 && a[i] >= a[i + 1]) { i--; s(3, `${a[i + 1]} is not smaller than ${a[i + 2]} on its right, so there is no dip here. i moves to ${i >= 0 ? 'index ' + i : '−1'}.`, show(), [['i', i]]); }
     if (i >= 0) {
       const tail = a.slice(i + 1);
-      s(4, `${a[i]} at index ${i} is smaller than ${a[i + 1]}. This is the first dip from the right. The tail [${tail.join(', ')}] falls from left to right.`, show(), [['i', i]]);
+      s(4, `${a[i]} at index ${i} is smaller than ${a[i + 1]}. This is the first dip from the right. ${tail.length > 1 ? 'The tail [' + tail.join(', ') + '] never rises from left to right.' : 'The tail is only [' + tail[0] + '].'}`, show(), [['i', i]]);
       j = n - 1;
       s(5, `j starts at the last index, ${j}. It looks for a value bigger than ${a[i]}.`, show(), [['i', i], ['j', j]]);
       let want = n - 1; while (a[want] <= a[i]) want--;
@@ -168,10 +168,10 @@ DSA.problem({
       while (a[j] <= a[i]) { j--; s(6, `${a[j + 1]} at index ${j + 1} is not bigger than ${a[i]}, so j moves to index ${j}.`, show(), [['i', i], ['j', j]]); }
       const vi = a[i], vj = a[j];
       [a[i], a[j]] = [a[j], a[i]];
-      s(7, `${vj} at index ${j} is the smallest value in the tail that is bigger than ${vi}. Swap them. The tail still falls.`, show(), [['i', i], ['j', j]], { ask: { q: `The dip is ${vi} at index ${i}. Which value of the tail [${tail.join(', ')}] is swapped with it?`, right: `${vj} at index ${want}`, wrong: opts.concat(['None: no swap is needed']) } });
-    } else s(4, 'i went past the left end, so there is no dip. The whole array falls: it is the largest arrangement. No swap.', show(), [['i', i]], { ask: { q: 'No dip was found. What does the code do next?', right: 'Reverse the whole array', wrong: ['Return the array unchanged', 'Swap the first and last value only'] } });
+      s(7, `${vj} at index ${j} is the smallest value in the tail that is bigger than ${vi}. Swap them.${tail.length > 1 ? ' The tail still never rises.' : ''}`, show(), [['i', i], ['j', j]], { ask: { q: `The dip is ${vi} at index ${i}. Which value of the tail [${tail.join(', ')}] is swapped with it?`, right: `${vj} at index ${want}`, wrong: opts.concat(['None: no swap is needed']) } });
+    } else s(4, 'i went past the left end, so there is no dip. The array never rises from left to right: it is the largest arrangement. No swap.', show(), [['i', i]], { ask: { q: 'No dip was found. What does the code do next?', right: 'Reverse the whole array', wrong: ['Return the array unchanged', 'Swap the first and last value only'] } });
     j = -1; stage = 2; lo = i + 1; hi = n - 1;
-    s(9, lo < hi ? `Reverse the tail from index ${lo} to ${hi}. It falls now, so the reversed tail is its smallest order.` : `The tail from index ${lo} has ${lo > hi ? 'no values' : 'one value'}, so there is nothing to reverse.`, show(), [['lo', lo], ['hi', hi]]);
+    s(9, lo < hi ? `Reverse the tail from index ${lo} to ${hi}. It goes from large to small now, so the reversed tail is its smallest order.` : `The tail from index ${lo} has ${lo > hi ? 'no values' : 'one value'}, so there is nothing to reverse.`, show(), [['lo', lo], ['hi', hi]]);
     while (lo < hi) {
       [a[lo], a[hi]] = [a[hi], a[lo]];
       const p = lo, q = hi; lo++; hi--;
@@ -213,14 +213,15 @@ DSA.problem({
     const a = d.nums1.slice(), b = d.nums2, m = d.m, n = d.n, F = [], s = rec(F); let i = m - 1, j = n - 1, w = m + n - 1;
     const show = () => [row('nums1', a, { cls: x => (x > w ? 'hit' : x === i ? 'on' : x > i ? 'out' : ''), ptrs: [{ n: 'i', i, c: 'p1' }, { n: 'w', i: w, c: 'p3' }] }), row('nums2', b, { cls: x => (x === j ? 'on' : x > j ? 'pre' : ''), ptrs: [{ n: 'j', i: j, c: 'p2' }] })];
     const vars = () => [['i', i], ['j', j], ['w', w]];
-    s(2, `i is on the last real value of nums1, j on the last value of nums2, w on the last cell. The marked cells after i are free.${m ? '' : ' nums1 has no real values, so i is −1.'}`, show(), vars());
+    s(2, `i is on the last real value of nums1, ${n ? 'j on the last value of nums2, ' : ''}w on the last cell.${n ? ' The marked cells after i are free.' : ''}${m ? '' : ' nums1 has no real values, so i is −1.'}${n ? '' : ' nums2 has no values, so j is −1.'}`, show(), vars());
     if (j < 0) s(3, 'nums2 is empty, so j is −1 and the loop does not run. nums1 is already the answer.', show(), vars(), { ask: { q: 'nums2 has no values. What must change in nums1?', right: 'Nothing', wrong: ['It must be sorted again', 'Its values move one cell right'] } });
     let shown = 0;
     while (j >= 0) {
       const fromA = i >= 0 && a[i] > b[j];
-      const ask = shown++ < 6 ? { ask: { q: i >= 0 ? `nums1[i] = ${a[i]} and nums2[j] = ${b[j]}. Which value is written at index ${w}?` : `nums1 has no unread values left. nums2[j] = ${b[j]}. What is written at index ${w}?`, right: fromA ? `${a[i]} from nums1` : `${b[j]} from nums2`, wrong: i >= 0 ? [fromA ? `${b[j]} from nums2` : `${a[i]} from nums1`] : ['Nothing: the loop stops'] } } : {};
+      const tie = i >= 0 && a[i] === b[j];
+      const ask = shown++ >= 6 ? {} : tie ? { ask: { q: `nums1[i] and nums2[j] are both ${b[j]}. The code takes from nums1 only when its value is bigger. Which pointers move?`, right: 'j and w', wrong: ['i and w', 'i, j and w'] } } : { ask: { q: i >= 0 ? `nums1[i] = ${a[i]} and nums2[j] = ${b[j]}. Which value is written at index ${w}?` : `nums1 has no unread values left. nums2[j] = ${b[j]}. What is written at index ${w}?`, right: fromA ? `${a[i]} from nums1` : `${b[j]} from nums2`, wrong: i >= 0 ? [fromA ? `${b[j]} from nums2` : `${a[i]} from nums1`] : ['Nothing: the loop stops'] } };
       if (fromA) { const v = a[i]; a[w--] = a[i--]; s(4, `${v} is bigger than ${b[j]}, so ${v} goes to index ${w + 1}. i and w move left.`, show(), vars(), ask); }
-      else { const v = b[j], why = i < 0 ? 'nums1 has no unread values left' : `${a[i]} is not bigger than ${v}`; a[w--] = b[j--]; s(5, `${why}, so ${v} from nums2 goes to index ${w + 1}. j and w move left.`, show(), vars(), ask); }
+      else { const v = b[j], why = i < 0 ? 'nums1 has no unread values left' : a[i] === v ? `Both values are ${v}, and ${v} is not bigger than ${v}` : `${a[i]} is not bigger than ${v}`; a[w--] = b[j--]; s(5, `${why}, so ${v} from nums2 goes to index ${w + 1}. j and w move left.`, show(), vars(), ask); }
     }
     s(7, `nums2 is used up${i >= 0 ? '. The ' + plural(i + 1, 'value') + ' left in nums1 already ' + (i ? 'stand' : 'stands') + ' in the right place' : ''}. Result: [${a.join(', ')}].`, [row('nums1', a, { cls: () => 'hit' }), row('nums2', b, { cls: () => 'pre' })], [], { end: true });
     F.res = a; return F;
@@ -234,7 +235,7 @@ DSA.problem({
   hints: ['Suppose the first letter of s appears many times in t. Which of those places is the safest one to use?', 'The earliest one. It leaves the most letters of t for the rest of s. So no choice ever needs to be undone.', 'Keep i on s and j on t. Move j on every step. Move i only when the two letters are equal. The answer is yes if i reaches the end of s.'],
   idea: 'Taking the earliest match is never worse than taking a later one. Any answer that uses a later place also works with the earlier place. So one greedy walk finds a match if one exists.',
   steps: ['Set i = 0 on s and j = 0 on t.', 'While both pointers are inside their strings: if s[i] equals t[j], move i.', 'Move j in every round.', 'Return whether i reached the end of s.'],
-  cx: 'O(m + n) time, O(1) space. m and n are the two lengths.',
+  cx: 'O(n) time, O(1) space, where n is the length of t. Each round moves j one step.',
   traps: ['Moving i when the letters differ. Only j may skip letters, because only t may lose letters.', 'Returning whether j reached the end. The test is that every letter of s was matched.', 'Forgetting the empty s. It is a subsequence of every string.'],
   follow: 'With one long t and very many s strings: store the list of positions of each letter of t. For each letter of s, binary search the first position after the last one used.',
   fn: 'isSubsequence',

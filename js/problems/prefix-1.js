@@ -92,17 +92,17 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [1, 7, 3, 6, 5, 6] }, { nums: [2, 1, -1] }, { nums: [1, 2, 3] }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 8), -2, 4) }),
-  tests: [[{ nums: [1, 7, 3, 6, 5, 6] }, 3], [{ nums: [1, 2, 3] }, -1], [{ nums: [2, 1, -1] }, 0], [{ nums: [5] }, 0], [{ nums: [-1, -1, 0, 1, 1, 0] }, 5]],
+  tests: [[{ nums: [1, 7, 3, 6, 5, 6] }, 3], [{ nums: [1, 2, 3] }, -1], [{ nums: [2, 1, -1] }, 0], [{ nums: [5] }, 0], [{ nums: [-1, -1, 0, 1, 1, 0] }, 5], [{ nums: [0, 0, 0] }, 0], [{ nums: [1, -1] }, -1]],
   brute: d => { for (let i = 0; i < d.nums.length; i++) if (sumOf(d.nums.slice(0, i)) === sumOf(d.nums.slice(i + 1))) return i; return -1; },
   run(d) {
     const a = d.nums, n = a.length, F = [], s = rec(F); let total = 0, left = 0, res = -1;
     const show = (i, found) => [A('nums', a, { cls: x => (i < 0 || i >= n ? '' : x === i ? (found ? 'hit' : 'on') : x < i ? 'sel' : 'r2'), ptrs: i >= 0 && i < n ? [{ n: 'i', i, c: 'p1' }] : [] })];
     for (const x of a) total += x;
-    s(3, `Add all ${n} values: total = ${total}. This is the only full pass that adds things up.`, show(-1), [['total', total]]);
+    s(3, `Add all ${n} values: total = ${total}. After this, no step has to add up a whole side again.`, show(-1), [['total', total]]);
     s(4, 'left = 0. Nothing is to the left of index 0.', show(-1), [['total', total], ['left', left]]);
     for (let i = 0; i < n; i++) {
       const right = total - left - a[i];
-      const ask = i < 3 ? { ask: { q: `Index ${i} holds ${a[i]}. The left sum is ${left} and total is ${total}. What is the sum to the right of index ${i}?`, right: String(right), wrong: others(String(right), [String(total - left), String(total - a[i]), String(right + 1)]) } } : {};
+      const ask = i < 3 ? { ask: { q: `Index ${i} holds ${a[i]}. The left sum is ${left} and total is ${total}. What is the sum to the right of index ${i}?`, right: String(right), wrong: others(String(right), [String(total - left), String(total - a[i]), String(right + 1), String(right - 1)]) } } : {};
       if (left === right) {
         res = i;
         s(6, `Index ${i}: right sum = ${total} − ${P(left)} − ${P(a[i])} = ${right}. It equals the left sum ${left}, so return ${i}.`, show(i, true), [['i', i], ['left', left], ['right sum', right]], Object.assign({ end: true }, ask));
@@ -166,7 +166,7 @@ DSA.problem({
 DSA.problem({
   num: 525,
   ask: 'An array holds only 0s and 1s. Return the length of the longest contiguous part that has as many 0s as 1s.',
-  signals: ['A subarray must have equal counts of two kinds of value.', 'Values are not all positive after a small change of view, so a sliding window does not work.'],
+  signals: ['A subarray must have equal counts of two kinds of value.', 'One more value can break the balance or repair it, so a sliding window has no rule for when to shrink.'],
   hints: ['Counting 0s and 1s for every subarray is O(n²). Can one number describe how far the two counts are apart?', 'Count +1 for a 1 and −1 for a 0. If this running balance has the same value at two places, what is true of the part between them?', 'Keep a map from each balance to the first index where it appeared, starting with 0 at index −1. When a balance is seen again at i, the length is i minus the stored index.'],
   idea: 'With 1 as +1 and 0 as −1, a part has equal counts exactly when it adds up to 0. A part adds up to 0 exactly when the balance before it equals the balance at its end. Storing only the first index of each balance gives the longest such part.',
   steps: ['Make a map with balance 0 at index −1. It stands for the empty prefix.', 'Walk the array. Add 1 to the balance for a 1 and subtract 1 for a 0.', 'If the balance is in the map, the part after the stored index up to i is balanced. Compare its length with best.', 'If the balance is new, store it with index i.', 'Return best.'],
@@ -189,7 +189,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [0, 1, 1, 0, 1, 1, 0] }, { nums: [0, 0, 1, 0, 0, 0, 1, 1] }, { nums: [1, 1, 1] }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 9), 0, 1) }),
-  tests: [[{ nums: [0, 1] }, 2], [{ nums: [0, 1, 0] }, 2], [{ nums: [0] }, 0], [{ nums: [0, 0, 1, 0, 0, 0, 1, 1] }, 6], [{ nums: [1, 1, 1] }, 0], [{ nums: [0, 1, 1, 0, 1, 1, 0] }, 4]],
+  tests: [[{ nums: [0, 1] }, 2], [{ nums: [0, 1, 0] }, 2], [{ nums: [0] }, 0], [{ nums: [0, 0, 1, 0, 0, 0, 1, 1] }, 6], [{ nums: [1, 1, 1] }, 0], [{ nums: [0, 1, 1, 0, 1, 1, 0] }, 4], [{ nums: [1, 0, 1, 0, 1] }, 4]],
   brute: d => { let best = 0; for (let i = 0; i < d.nums.length; i++) for (let j = i; j < d.nums.length; j++) { const part = d.nums.slice(i, j + 1), ones = part.filter(v => v === 1).length; if (ones * 2 === part.length) best = Math.max(best, part.length); } return best; },
   run(d) {
     const a = d.nums, n = a.length, F = [], s = rec(F), first = new Map([[0, -1]]), bals = []; let bal = 0, best = 0, lo = 1, hi = 0;
@@ -199,7 +199,7 @@ DSA.problem({
       L('first (balance → first index)', [...first].map(([k, v]) => `${k} → ${v}`), 'map'),
     ];
     const vars = () => [['bal', bal], ['best', best]];
-    s(2, 'The map starts with balance 0 at index −1. Before the first value, the balance is 0.', show(-1, 1, 0), []);
+    s(2, 'The map starts with balance 0 at index -1. It means: before the first value, the balance is 0.', show(-1, 1, 0), []);
     s(3, 'bal = 0 and best = 0. bal will be the number of 1s minus the number of 0s so far.', show(-1, 1, 0), vars());
     for (let i = 0; i < n; i++) {
       const was = bal; bal += a[i] === 1 ? 1 : -1; bals.push(bal);
@@ -208,7 +208,7 @@ DSA.problem({
       const ask = i < 5 ? { ask: { q: `After index ${i} the balance is ${bal}. Was this balance seen before?`, right: has ? `Yes, first at index ${j}: a balanced part of length ${len}` : `No: store ${bal} with index ${i}`, wrong: has ? [`No: store ${bal} with index ${i}`, `Yes, first at index ${j}: a balanced part of length ${len + 1}`] : ['Yes: update best'] } } : {};
       if (has) {
         const better = len > best; if (better) { best = len; lo = j + 1; hi = i; }
-        s(6, `Balance ${bal} was first seen at index ${j}. So index ${j + 1} to ${i} adds up to 0: length ${i} − ${j < 0 ? '(−1)' : j} = ${len}. ${better ? 'best = ' + best + '.' : 'best stays ' + best + '.'}`, show(i, j + 1, i), [['i', i]].concat(vars()), ask);
+        s(6, `Balance ${bal} was first seen at index ${j}. So index ${j + 1} to ${i} has as many 0s as 1s: length ${i} − ${P(j)} = ${len}. ${better ? 'best = ' + best + '.' : 'best stays ' + best + '.'}`, show(i, j + 1, i), [['i', i]].concat(vars()), ask);
       } else {
         first.set(bal, i);
         s(7, `Balance ${bal} is new. Store ${bal} → ${i}. It is the earliest place with this balance, so it is never replaced.`, show(i, 1, 0), [['i', i]].concat(vars()), ask);

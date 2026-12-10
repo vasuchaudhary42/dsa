@@ -18,7 +18,7 @@ DSA.problem({
   idea: 'Reversing the vowels means the first vowel trades places with the last vowel, the second with the second last, and so on. The left pointer finds vowels in order from the front and the right pointer finds them in order from the back. So each swap joins exactly the right two vowels.',
   steps: ['Turn the string into an array of characters, because strings cannot be changed in place.', 'Set l = 0 and r = the last index.', 'If a[l] is not a vowel, move l right.', 'Otherwise, if a[r] is not a vowel, move r left.', 'Otherwise swap a[l] and a[r], then move both inward.', 'Stop when l meets r. Join the array and return it.'],
   cx: 'O(n) time, O(n) space for the character array.',
-  traps: ['Forgetting capital vowels. "A" and "a" are both vowels, and each keeps its own case when it moves.', 'Swapping and then not moving both pointers. The same two vowels are swapped back and the loop never ends.', 'Trying to assign s[i] on a string. JavaScript ignores it without an error, so the answer is unchanged.'],
+  traps: ['Forgetting capital vowels. "A" and "a" are both vowels, and each keeps its own case when it moves.', 'Swapping and then not moving both pointers. The same two vowels are swapped back and the loop never ends.', 'Writing to s[i] on the string itself. A JavaScript string cannot be changed, so the answer comes out the same as the input.'],
   follow: 'A second way: collect all vowels in a list, then walk the string again and take vowels from the end of the list. It is also O(n) but needs two passes.',
   fn: 'reverseVowels',
   code: [
@@ -40,7 +40,7 @@ DSA.problem({
   call: (f, d) => f(d.s),
   presets: [{ s: 'IceCreAm' }, { s: 'leetcode' }, { s: 'rhythm' }],
   gen: () => { const n = 2 + Math.floor(Math.random() * 7); let s = ''; for (let i = 0; i < n; i++) s += pick('aeiouAEOUbcdkmtxzR'.split('')); return { s }; },
-  tests: [[{ s: 'IceCreAm' }, 'AceCreIm'], [{ s: 'leetcode' }, 'leotcede'], [{ s: 'hello' }, 'holle'], [{ s: 'xyz' }, 'xyz'], [{ s: 'a' }, 'a']],
+  tests: [[{ s: 'IceCreAm' }, 'AceCreIm'], [{ s: 'leetcode' }, 'leotcede'], [{ s: 'hello' }, 'holle'], [{ s: 'xyz' }, 'xyz'], [{ s: 'a' }, 'a'], [{ s: 'aA' }, 'Aa'], [{ s: 'Ua,e!' }, 'ea,U!']],
   brute: d => { const v = d.s.match(/[aeiou]/gi) || []; return d.s.replace(/[aeiou]/gi, () => v.pop()); },
   run(d) {
     const a = d.s.split(''), n = a.length, F = [], s = rec(F), V = new Set('aeiouAEIOU'), q = asker(4);
@@ -76,7 +76,7 @@ DSA.problem({
   ask: 'You get a list of side lengths. Count how many groups of three of them can form a triangle. Three sides form a triangle when the two shorter ones together are longer than the longest one.',
   signals: ['You count groups of three that pass a "sum is greater than" test.', 'The order of the values does not matter, so you may sort first.'],
   hints: ['A triangle needs three checks. After sorting, which of them can fail at all?', 'With sorted sides a ≤ b ≤ c, only a + b > c matters. Fix the longest side c and look for pairs to its left.', 'For each longest side at index k, set l = 0 and r = k − 1. If the two values beat nums[k], add r − l and move r left. Otherwise move l right.'],
-  idea: 'After sorting, fix the longest side nums[k]. If nums[l] + nums[r] is big enough, then every index between l and r is at least as big as nums[l], so it also works with r. That gives r − l triangles in one step. If the sum is too small, nums[l] is too small for every r that is left, so l moves on.',
+  idea: 'After sorting, fix the longest side nums[k]. If nums[l] + nums[r] is big enough, then every value between them is at least as big as nums[l], so it also works with nums[r]. That gives r − l triangles in one step. If the sum is too small, nums[l] is too small for every r that is left, so l moves on.',
   steps: ['Sort the sides from small to large.', 'Take each index k from the end down to 2 as the longest side.', 'Set l = 0 and r = k − 1.', 'If nums[l] + nums[r] > nums[k], add r − l to the count and move r left.', 'Otherwise move l right.', 'Stop the inner loop when l meets r. Return the count.'],
   cx: 'O(n²) time: the sort is O(n log n) and each k costs one O(n) pass. O(1) extra space besides the sort.',
   traps: ['Fixing the shortest side instead of the longest. Then the test has no simple direction and the pointers do not work.', 'Adding 1 instead of r − l. One comparison proves a whole block of pairs.', 'Using ≥ in the test. Sides 1, 2, 3 make a flat line, not a triangle. A side of 0 can never be used.'],
@@ -103,7 +103,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [4, 2, 3, 4] }, { nums: [2, 2, 3, 4, 7] }, { nums: [1, 1, 3, 5] }],
   gen: () => ({ nums: R(3 + Math.floor(Math.random() * 4), 0, 9) }),
-  tests: [[{ nums: [2, 2, 3, 4] }, 3], [{ nums: [4, 2, 3, 4] }, 4], [{ nums: [1, 2, 3] }, 0], [{ nums: [0, 1, 1] }, 0], [{ nums: [1, 1] }, 0], [{ nums: [] }, 0]],
+  tests: [[{ nums: [2, 2, 3, 4] }, 3], [{ nums: [4, 2, 3, 4] }, 4], [{ nums: [1, 2, 3] }, 0], [{ nums: [0, 1, 1] }, 0], [{ nums: [1, 1] }, 0], [{ nums: [] }, 0], [{ nums: [2, 2, 3, 4, 7] }, 3], [{ nums: [3, 3, 3, 3] }, 4]],
   brute: d => { const a = d.nums; let c = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) for (let m = j + 1; m < a.length; m++) if (a[i] + a[j] > a[m] && a[i] + a[m] > a[j] && a[j] + a[m] > a[i]) c++; return c; },
   run(d) {
     const nums = asc(d.nums), n = nums.length, F = [], s = rec(F), q = asker(3);
@@ -124,7 +124,7 @@ DSA.problem({
           count += add; r--;
           s(9, `Added r − l = ${add}, so count = ${count}. All pairs ending at index ${r + 1} are done, and r moves left to ${r}.`, show(false), vars());
         } else {
-          s(7, `${nums[l]} + ${nums[r]} = ${sum} is not more than ${nums[k]}. No triangle here.`, show(false), vars());
+          s(7, `${nums[l]} + ${nums[r]} = ${sum} is not more than ${nums[k]}. These two sides are too short for the longest side.`, show(false), vars());
           l++;
           s(11, `The value at index ${l - 1} is too short even with the largest r left. l moves right to ${l}.`, show(false), vars());
         }
@@ -162,7 +162,7 @@ DSA.problem({
   call: (f, d) => f(d.people, d.limit),
   presets: [{ people: [3, 5, 3, 4, 1, 2], limit: 5 }, { people: [3, 2, 2, 1], limit: 3 }, { people: [4, 4, 4], limit: 7 }],
   gen: () => { const limit = 3 + Math.floor(Math.random() * 6); return { people: R(1 + Math.floor(Math.random() * 7), 1, limit), limit }; },
-  tests: [[{ people: [1, 2], limit: 3 }, 1], [{ people: [3, 2, 2, 1], limit: 3 }, 3], [{ people: [3, 5, 3, 4], limit: 5 }, 4], [{ people: [2, 2, 2], limit: 4 }, 2], [{ people: [1], limit: 1 }, 1]],
+  tests: [[{ people: [1, 2], limit: 3 }, 1], [{ people: [3, 2, 2, 1], limit: 3 }, 3], [{ people: [3, 5, 3, 4], limit: 5 }, 4], [{ people: [2, 2, 2], limit: 4 }, 2], [{ people: [1], limit: 1 }, 1], [{ people: [5, 1, 4, 2], limit: 6 }, 2], [{ people: [3, 3, 3, 3], limit: 5 }, 4]],
   // Tries every way to fill boats: the first waiting person goes alone or with any partner that fits.
   brute: d => { const go = rest => { if (!rest.length) return 0; const first = rest[0], tail = rest.slice(1); let best = 1 + go(tail); tail.forEach((w, i) => { if (first + w <= d.limit) best = Math.min(best, 1 + go(tail.filter((_, j) => j !== i))); }); return best; }; return go(d.people); },
   run(d) {
@@ -175,8 +175,8 @@ DSA.problem({
     while (l <= r) {
       const a = p[l], b = p[r], l0 = l, r0 = r, sum = a + b, fits = sum <= limit, solo = l === r;
       if (fits) l++;
-      const e = solo ? {} : q({ q: `Lightest is ${a}, heaviest is ${b}, limit is ${limit}. Who is on the next boat?`, right: fits ? `Both: ${a} and ${b}` : `Only ${b}`, wrong: [fits ? `Only ${b}` : `Both: ${a} and ${b}`, `Only ${a}`] });
-      const note = solo ? `l and r are on the same person, weight ${b}. Nobody is left to share with, so this check changes nothing.`
+      const e = solo ? {} : q({ q: `The lightest person left weighs ${a} and the heaviest weighs ${b}. The limit is ${limit}. Who is on the next boat?`, right: fits ? 'Both of them' : 'Only the heaviest', wrong: [fits ? 'Only the heaviest' : 'Both of them', 'Only the lightest'] });
+      const note = solo ? `l and r are on the same person, weight ${b}. Nobody is left to share with, so this person takes one boat. The result of the check does not matter here.`
         : fits ? `${a} + ${b} = ${sum} fits in the limit ${limit}. The lightest person shares the boat, so l moves to ${l}.`
           : `${a} + ${b} = ${sum} is more than ${limit}. Even the lightest person does not fit, so ${b} must go alone.`;
       s(5, note, [A('people (sorted)', p, { cls: i => (i < l0 || i > r0 ? 'pre' : i === r0 || (fits && i === l0) ? 'sel' : i === l ? 'on' : ''), ptrs: lr(l, r, n) }), L('boats sent', log)], vars(), e);
@@ -219,7 +219,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [-4, -1, 0, 3, 10] }, { nums: [-7, -3, 2, 3, 11] }, { nums: [-5, -3, -2, -1] }],
   gen: () => ({ nums: asc(R(1 + Math.floor(Math.random() * 7), -9, 9)) }),
-  tests: [[{ nums: [-4, -1, 0, 3, 10] }, [0, 1, 9, 16, 100]], [{ nums: [-7, -3, 2, 3, 11] }, [4, 9, 9, 49, 121]], [{ nums: [-3, -2] }, [4, 9]], [{ nums: [5] }, [25]]],
+  tests: [[{ nums: [-4, -1, 0, 3, 10] }, [0, 1, 9, 16, 100]], [{ nums: [-7, -3, 2, 3, 11] }, [4, 9, 9, 49, 121]], [{ nums: [-3, -2] }, [4, 9]], [{ nums: [5] }, [25]], [{ nums: [-2, -2, 0, 2] }, [0, 4, 4, 4]], [{ nums: [0] }, [0]]],
   brute: d => d.nums.map(x => x * x).sort((a, b) => a - b),
   run(d) {
     const nums = d.nums.slice(), n = nums.length, F = [], s = rec(F), q = asker(3), out = new Array(n).fill('·');
@@ -234,7 +234,7 @@ DSA.problem({
       const x = nums[l], y = nums[r], left = Math.abs(x) > Math.abs(y);
       const e = l === r ? {} : q({ q: `Left end is ${x}, right end is ${y}. Which square goes into out[${k}]?`, right: String(left ? x * x : y * y), wrong: others(left ? x * x : y * y, [left ? y * y : x * x, Math.abs(left ? x : y), x * y, 0, 1]) });
       s(5, l === r ? `Only ${x} is left, at index ${l}. The test is false, so the code takes it from r.`
-        : `Compare |${x}| = ${Math.abs(x)} with |${y}| = ${Math.abs(y)}. The ${left ? 'left' : 'right'} end is ${left ? 'further from zero' : 'at least as far from zero'}.`, show(), vars(), e);
+        : `Compare |${x}| = ${Math.abs(x)} with |${y}| = ${Math.abs(y)}. ${left ? 'The left end is further from zero.' : Math.abs(x) === Math.abs(y) ? 'Both ends are equally far from zero. The test is false, so the code takes the right end.' : 'The right end is further from zero.'}`, show(), vars(), e);
       if (left) {
         out[k] = x * x; l++;
         s(7, `Write ${x} × ${x} = ${x * x} at out[${k}]. l moves right to ${l}.`, show(l - 1, k), vars());
@@ -253,7 +253,7 @@ DSA.problem({
   ask: 'You get an array of numbers and a number k. In one move you remove two numbers that add up to k. Return the largest number of moves you can make.',
   signals: ['You pair up values by their sum, and each value is used at most once.', 'Only the count of pairs is asked, so the original order is free to change.'],
   hints: ['If the array were sorted, what would the sum of the smallest and the largest value tell you?', 'If that sum is too small, the smallest value cannot pair with anything. If it is too big, the largest value cannot pair with anything.', 'Sort. Put l at the start and r at the end. If the sum equals k, count one and move both inward. If the sum is smaller, move l right. If it is bigger, move r left.'],
-  idea: 'In a sorted array, nums[r] is the largest partner nums[l] can get. If even that sum is below k, nums[l] has no partner and can be dropped. In the same way a sum above k drops nums[r]. When the sum is k, pairing these two is safe: any other partner would have the same value.',
+  idea: 'In a sorted array, nums[r] is the largest partner nums[l] can get. If even that sum is below k, nums[l] has no partner and can be dropped. In the same way a sum above k drops nums[r]. When the sum is k, pairing these two is safe: any other partner for nums[l] would have the same value as nums[r].',
   steps: ['Sort the array.', 'Set l = 0, r = the last index and count = 0.', 'While l < r, compute sum = nums[l] + nums[r].', 'If sum equals k: add 1 to count and move both pointers inward.', 'If sum is smaller than k, move l right. If it is bigger, move r left.', 'Return count.'],
   cx: 'O(n log n) time for the sort, then one O(n) pass. O(1) extra space besides the sort.',
   traps: ['Moving only one pointer after a match. The other value is then used in two pairs.', 'Writing while l ≤ r. A single value would be paired with itself.', 'Skipping equal values after a match, as in 3Sum. Here duplicates are real numbers to remove, so every pair counts.'],
@@ -275,7 +275,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.k),
   presets: [{ nums: [2, 6, 3, 4, 1, 6, 3], k: 7 }, { nums: [1, 2, 3, 4], k: 5 }, { nums: [2, 2, 2, 2, 2], k: 4 }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 8), 1, 7), k: 3 + Math.floor(Math.random() * 8) }),
-  tests: [[{ nums: [1, 2, 3, 4], k: 5 }, 2], [{ nums: [3, 1, 3, 4, 3], k: 6 }, 1], [{ nums: [2, 2, 2, 2], k: 4 }, 2], [{ nums: [1, 5], k: 7 }, 0], [{ nums: [1], k: 2 }, 0]],
+  tests: [[{ nums: [1, 2, 3, 4], k: 5 }, 2], [{ nums: [3, 1, 3, 4, 3], k: 6 }, 1], [{ nums: [2, 2, 2, 2], k: 4 }, 2], [{ nums: [1, 5], k: 7 }, 0], [{ nums: [1], k: 2 }, 0], [{ nums: [3, 3, 3], k: 6 }, 1], [{ nums: [1, 1, 1, 1, 5], k: 2 }, 2]],
   // Counts each value, then pairs value v with value k − v. No sorting and no pointers.
   brute: d => { const c = {}; d.nums.forEach(x => { c[x] = (c[x] || 0) + 1; }); let total = 0; Object.keys(c).map(Number).forEach(v => { const w = d.k - v; if (v < w && c[w]) total += Math.min(c[v], c[w]); else if (v === w) total += Math.floor(c[v] / 2); }); return total; },
   run(d) {
@@ -335,7 +335,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.target),
   presets: [{ nums: [-1, 1, 2, 3, 1], target: 2 }, { nums: [-6, 2, 5, -2, -7, -1, 3], target: -2 }, { nums: [4, 5, 6], target: 3 }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 7), -6, 6), target: Math.floor(Math.random() * 13) - 6 }),
-  tests: [[{ nums: [-1, 1, 2, 3, 1], target: 2 }, 3], [{ nums: [-6, 2, 5, -2, -7, -1, 3], target: -2 }, 10], [{ nums: [3, 3], target: 6 }, 0], [{ nums: [1, 2], target: 4 }, 1], [{ nums: [1], target: 5 }, 0]],
+  tests: [[{ nums: [-1, 1, 2, 3, 1], target: 2 }, 3], [{ nums: [-6, 2, 5, -2, -7, -1, 3], target: -2 }, 10], [{ nums: [3, 3], target: 6 }, 0], [{ nums: [1, 2], target: 4 }, 1], [{ nums: [1], target: 5 }, 0], [{ nums: [1, 1, 1], target: 3 }, 3], [{ nums: [-2, -2], target: -4 }, 0]],
   brute: d => { let c = 0; d.nums.forEach((x, i) => d.nums.forEach((y, j) => { if (i < j && x + y < d.target) c++; })); return c; },
   run(d) {
     const nums = asc(d.nums), n = nums.length, target = d.target, F = [], s = rec(F), q = asker(3);

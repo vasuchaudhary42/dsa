@@ -34,8 +34,8 @@ DSA.problem({
   num: 98, anim: 'isbst',
   ask: 'Decide whether a binary tree is a valid binary search tree. Every value in the left subtree of a node must be smaller than the node, and every value in the right subtree must be larger.',
   signals: ['A rule about a node depends on all nodes above it, not only on its parent.', 'Each step down makes the allowed range of values smaller.'],
-  hints: ['Is it enough to compare each node with its two children? Try a small tree where a grandchild breaks the rule.', 'Each node has a range of allowed values. Going left lowers the upper limit. Going right raises the lower limit.', 'Pass lo and hi down with each call. A node outside the open range from lo to hi makes the tree invalid. The left child gets hi = the node value, the right child gets lo = the node value.'],
-  idea: 'A node deep in the tree must respect every node above it. The pair lo and hi sums up all those rules in two numbers. So one comparison per node checks the node against all of its ancestors.',
+  hints: ['Is it enough to compare each node with its two children? Try a small tree where a grandchild breaks the rule.', 'Each node has a range of allowed values. Going left lowers the upper limit. Going right raises the lower limit.', 'Pass lo and hi down with each call. A value that is not strictly between lo and hi makes the tree invalid. The left child gets hi = the node value, the right child gets lo = the node value.'],
+  idea: 'A node deep in the tree must respect every node above it. The pair lo and hi holds all those rules in two numbers. So one comparison per node checks the node against all of its ancestors.',
   steps: ['Start at the root with the range from −∞ to ∞.', 'A missing node is valid.', 'If the value is not strictly between lo and hi, return false.', 'Check the left child with the range lo to the node value.', 'Check the right child with the range from the node value to hi.'],
   cx: 'O(n) time. O(h) space for the recursion, where h is the height of the tree.',
   traps: ['Comparing a node only with its direct children. A value deep in the left subtree can still be larger than the root.', 'Allowing equal values. The usual rule is strict, so use ≤ and ≥ for the failing test.', 'Starting with the smallest and largest 32-bit numbers as limits. A node may hold exactly that value. Use −∞ and ∞, or null.'],
@@ -58,7 +58,7 @@ DSA.problem({
   num: 110,
   ask: 'Decide whether a binary tree is height-balanced. That means: at every node, the heights of the left and right subtrees differ by at most 1.',
   signals: ['A rule must hold at every node, and it needs the heights of both sides.', 'The parent needs one value from a child, but the final answer is a different value.'],
-  hints: ['To test one node you need two heights. Who can give you those heights cheaply?', 'A function that computes the height already visits every node and already has both side heights in hand. The test can ride along with it.', 'Write height so that it returns the height. Before it returns, compare the two side heights and set a shared flag to false if they differ by more than 1.'],
+  hints: ['To test one node you need two heights. Who can give you those heights cheaply?', 'A function that computes the height already visits every node, and it knows the heights of both sides there. So the test can be done inside that function.', 'Write height so that it returns the height. Before it returns, compare the two side heights and set a shared flag to false if they differ by more than 1.'],
   idea: 'The height of a node is built from the heights of its two sides, so the two numbers for the test are already there. Testing inside the height function checks every node once, with no extra walk. The flag remembers a failure while the function goes on returning heights.',
   steps: ['Keep a shared flag ok = true.', 'The height of a missing node is 0.', 'At a node, get L and R, the heights of the two sides.', 'If L and R differ by more than 1, set ok = false.', 'Return 1 + max(L, R) to the parent.', 'After the walk, return ok.'],
   cx: 'O(n) time. O(h) space for the recursion, where h is the height of the tree.',
@@ -164,8 +164,9 @@ DSA.problem({
       s(6, `At ${nm(i)}: ${side('right', n.r, gr, 'R')}`, show(i), [['L', L], ['R', R], ['best', inf(best)]]);
       const through = v + L + R, old = best;
       if (through > best) { best = through; bestAt = i; }
-      const wrong = [...new Set([through, v + Math.max(L, R), old, through + 1].filter(x => x !== best && x !== -Infinity).map(String))].slice(0, 2);
-      s(7, `The path that bends at ${nm(i)} has the sum ${v} + ${L} + ${R} = ${through}. ${through > old ? `That beats ${inf(old)}, so best = ${through}.` : `That does not beat ${old}, so best stays ${best}.`}`, show(i), [['L', L], ['R', R], ['best', inf(best)]], { ask: { q: `The path that bends at ${nm(i)} has the sum ${v} + ${L} + ${R} = ${through}. best was ${inf(old)}. What is best now?`, right: String(best), wrong } });
+      const wrong = [...new Set([v + Math.max(L, R), old, through].concat(best < 0 ? [0] : [], [through + 1]).filter(x => x !== best && x !== -Infinity).map(String))].slice(0, 2);
+      const ask = n.l >= 0 || n.r >= 0 || i === tr.root ? { ask: { q: `At ${nm(i)}: the value is ${v}, L = ${L} and R = ${R}. best is ${inf(old)}. What is best after this line?`, right: String(best), wrong } } : {};
+      s(7, `The path that bends at ${nm(i)} has the sum ${v} + ${L} + ${R} = ${through}. ${through > old ? `That beats ${inf(old)}, so best = ${through}.` : `That does not beat ${old}, so best stays ${best}.`}`, show(i), [['L', L], ['R', R], ['best', inf(best)]], ask);
       G[i] = v + Math.max(L, R);
       s(8, `Return ${v} + max(${L}, ${R}) = ${G[i]}. ${i === tr.root ? 'The root has no parent, so nobody uses this value.' : L && R ? 'A parent can continue one side only, so the smaller side is dropped.' : 'This is the best path a parent can continue through this node.'}`, show(i), [['L', L], ['R', R], ['best', inf(best)]]);
       return G[i];
@@ -277,7 +278,7 @@ DSA.problem({
       const ask = { q: `Level ${depth} is ${fmt(vals)} and leftToRight is ${ltr}. How is it written to out?`, right: ltr ? 'As it is, left to right' : 'Reversed, right to left', wrong: [ltr ? 'Reversed, right to left' : 'As it is, left to right'] };
       const written = ltr ? vals : vals.slice().reverse();
       out.push(written); q.forEach(i => done.add(i));
-      s(7, ltr ? `leftToRight is true, so ${fmt(written)} goes into out as it is.` : `leftToRight is false, so the copy is reversed: ${fmt(written)} goes into out.${vals.length === 1 ? ' With one value it looks the same.' : ' q itself is not reversed.'}`, show(), vars(), { ask });
+      s(7, ltr ? `leftToRight is true, so ${fmt(written)} goes into out as it is.` : `leftToRight is false, so the copy is reversed: ${fmt(written)} goes into out.${vals.length === 1 ? ' With one value it looks the same.' : ' q itself is not reversed.'}`, show(), vars(), vals.length > 1 ? { ask } : {});
       const next = [];
       for (const i of q) { if (tr.nodes[i].l >= 0) next.push(tr.nodes[i].l); if (tr.nodes[i].r >= 0) next.push(tr.nodes[i].r); }
       s(11, next.length ? `Children of this level, left child first: next = ${fmt(next.map(val))}. They are collected left to right, whatever the direction is.` : 'No node of this level has a child, so next is empty.', show(next), vars());

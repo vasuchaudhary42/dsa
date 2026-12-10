@@ -42,8 +42,8 @@ DSA.problem({
   num: 452,
   ask: 'Each balloon covers a range [start, end] on a line. An arrow shot straight up at position x bursts every balloon whose range contains x, edges included. Return the smallest number of arrows that bursts all balloons.',
   signals: ['One point must hit as many overlapping intervals as possible.', 'The answer is a count, and intervals that touch at one point still count as overlapping.'],
-  hints: ['Look at the balloon that ends first. An arrow must hit it somewhere. Which position inside it helps the other balloons most?', 'Its right edge is the best place. Every other balloon ends later, so moving the arrow right never loses a balloon that also covers this one.', 'Sort by end. Shoot at the end of the first balloon. Skip each balloon that starts at or before that arrow. Shoot again at the end of the first balloon that starts after it.'],
-  idea: 'The balloon with the smallest end needs some arrow. Any arrow that hits it can slide to its right edge and still hit everything it hit before, because all other balloons end later. So shooting at that edge is never worse, and the same argument repeats for the balloons that are left.',
+  hints: ['Look at the balloon that ends first. An arrow must hit it somewhere. Which position inside it helps the other balloons most?', 'Its right edge is the best place. No other balloon ends before that edge. So every balloon that overlaps the first one also contains its right edge.', 'Sort by end. Shoot at the end of the first balloon. Skip each balloon that starts at or before that arrow. Shoot again at the end of the first balloon that starts after it.'],
+  idea: 'The balloon with the smallest end needs some arrow. Any arrow that hits it can slide to its right edge and still hit everything it hit before, because no other balloon ends before that edge. So shooting at that edge is never worse, and the same argument repeats for the balloons that are left.',
   steps: ['Sort the balloons by end.', 'Remember x, the position of the last arrow. At first there is none.', 'For each balloon: if it starts after x, shoot a new arrow at its end and count it.', 'Otherwise the last arrow already bursts it.', 'Return the count.'],
   cx: 'O(n log n) time for the sort, O(1) extra space.',
   traps: ['Sorting by start and shooting at the end of the first balloon. A long first balloon then puts the arrow too far right.', 'Asking for start ≥ x before a new arrow. A balloon that starts exactly at x is already burst.', 'In languages with fixed-size integers, a[1] − b[1] in the comparator can overflow. Compare with < there.'],
@@ -65,7 +65,7 @@ DSA.problem({
   call: (f, d) => f(d.points),
   presets: [{ points: [[10, 16], [2, 8], [1, 6], [7, 12]] }, { points: [[1, 2], [2, 3], [3, 4], [4, 5]] }, { points: [[1, 9], [2, 3], [5, 6], [8, 12]] }],
   gen: () => ({ points: Array.from({ length: ri(1, 6) }, () => { const a = ri(0, 12); return [a, a + ri(0, 5)]; }) }),
-  tests: [[{ points: [[10, 16], [2, 8], [1, 6], [7, 12]] }, 2], [{ points: [[1, 2], [3, 4], [5, 6], [7, 8]] }, 4], [{ points: [[1, 2], [2, 3], [3, 4], [4, 5]] }, 2], [{ points: [[5, 5]] }, 1], [{ points: [[-5, -1], [-3, 2], [3, 4]] }, 2]],
+  tests: [[{ points: [[10, 16], [2, 8], [1, 6], [7, 12]] }, 2], [{ points: [[1, 2], [3, 4], [5, 6], [7, 8]] }, 4], [{ points: [[1, 2], [2, 3], [3, 4], [4, 5]] }, 2], [{ points: [[5, 5]] }, 1], [{ points: [[-5, -1], [-3, 2], [3, 4]] }, 2], [{ points: [[1, 10], [2, 3], [4, 5]] }, 2], [{ points: [[3, 6], [3, 6], [6, 9]] }, 1]],
   // Slow and independent: an arrow at a balloon's end is always enough, so try every set of ends, smallest sets first.
   brute: d => {
     const p = d.points, ends = [...new Set(p.map(x => x[1]))], m = ends.length; let best = m;
@@ -96,7 +96,7 @@ DSA.problem({
         s(5, `${iv2(p[k])} starts at ${start}. That is not after x = ${x}, so the arrow at ${x} bursts it too.`, show(k), [['start', start], ['end', end], ['x', xs()], ['arrows', arrows]], ask);
       }
     });
-    s(10, `All balloons are burst with ${arrows} arrow${arrows === 1 ? '' : 's'}, shot at ${shots.join(', ')}.`, show(-1), [['arrows', arrows]], { end: true });
+    s(10, `All balloons are burst with ${arrows} arrow${arrows === 1 ? '' : 's'}, shot at ${shots.join(', ')}. Return ${arrows}.`, show(-1), [['arrows', arrows]], { end: true });
     F.res = arrows; return F;
   },
 });
@@ -106,7 +106,7 @@ DSA.problem({
   ask: 'You get two lists of closed intervals. Each list is sorted, and the intervals inside one list do not overlap. Return every range that is covered by an interval from both lists.',
   signals: ['Two inputs are sorted and you need what they share.', 'Each interval can only meet a few neighbours in the other list, so comparing all pairs is wasted work.'],
   hints: ['Take the first interval of each list. How do you find the part they share, if any?', 'The shared part runs from the later start to the earlier end. After that, one of the two intervals is of no more use. Which one?', 'Keep one pointer per list. Record the range from the larger start to the smaller end if it is valid. Then move the pointer whose interval ends first.'],
-  idea: 'Two intervals share the range from the larger start to the smaller end, if that range is not empty. The interval that ends first cannot meet anything later in the other list, because later intervals start after the current one. So it is safe to drop it and move on.',
+  idea: 'Two intervals share the range from the larger start to the smaller end, if that range is not empty. Now take the interval that ends first. Every later interval in the other list starts after the current interval of that list ends, so after this end too. So it can meet nothing more, and it is safe to drop it.',
   steps: ['Set i = 0 and j = 0.', 'Compute lo, the larger of the two starts, and hi, the smaller of the two ends.', 'If lo ≤ hi, add [lo, hi] to the answer.', 'Move i if the first interval ends earlier. Otherwise move j.', 'Stop when one list is used up.'],
   cx: 'O(n + m) time, O(1) extra space besides the answer. n and m are the two list lengths.',
   traps: ['Moving the pointer of the interval that starts first. The one that ends later may still overlap the next interval of the other list.', 'Using lo < hi. The intervals are closed, so a single shared point such as [5, 5] is a valid answer.', 'Moving both pointers after an overlap. One long interval can overlap several short ones.'],
@@ -135,6 +135,8 @@ DSA.problem({
     [{ first: [[1, 7]], second: [[3, 10]] }, [[3, 7]]],
     [{ first: [[1, 2]], second: [[3, 4]] }, []],
     [{ first: [], second: [] }, []],
+    [{ first: [[1, 9]], second: [[2, 3], [5, 5], [9, 12]] }, [[2, 3], [5, 5], [9, 9]]],
+    [{ first: [[1, 4], [6, 8]], second: [[2, 4], [8, 8]] }, [[2, 4], [8, 8]]],
   ],
   // Slow and independent: compare every pair, then sort what was found.
   brute: d => { const out = []; d.first.forEach(a => d.second.forEach(b => { if (a[0] <= b[1] && b[0] <= a[1]) out.push([a[0] > b[0] ? a[0] : b[0], a[1] < b[1] ? a[1] : b[1]]); })); return out.sort((x, y) => x[0] - y[0]); },
@@ -150,11 +152,11 @@ DSA.problem({
       const a = fa[i], b = sb[j], lo = Math.max(a[0], b[0]), hi = Math.min(a[1], b[1]);
       const union = `[${Math.min(a[0], b[0])}, ${Math.max(a[1], b[1])}]`, right = lo <= hi ? `[${lo}, ${hi}]` : 'Nothing';
       s(6, `Compare ${iv2(a)} with ${iv2(b)}. The later start is lo = ${lo}. The earlier end is hi = ${hi}.`, show(false), [['i', i], ['j', j], ['lo', lo], ['hi', hi]]);
-      const ask = { ask: { q: `${iv2(a)} and ${iv2(b)}: lo = ${lo}, hi = ${hi}. What do they share?`, right, wrong: ['Nothing', union, `[${lo}, ${hi + 1}]`].filter(w => w !== right).slice(0, 2) } };
+      const ask = { ask: { q: `${iv2(a)} and ${iv2(b)}: lo = ${lo}, hi = ${hi}. What do they share?`, right, wrong: [...new Set(['Nothing', union, lo <= hi ? `[${lo}, ${hi + 1}]` : `[${hi}, ${lo}]`])].filter(w => w !== right).slice(0, 2) } };
       if (lo <= hi) { out.push([lo, hi]); s(7, `${lo} ≤ ${hi}, so both intervals cover [${lo}, ${hi}]. Add it to the answer.`, show(true), [['lo', lo], ['hi', hi]], ask); }
       else s(7, `${lo} > ${hi}, so the two intervals share nothing. Add nothing.`, show(false), [['lo', lo], ['hi', hi]], ask);
       const moveI = a[1] < b[1];
-      const ask2 = round < 3 ? { ask: { q: `${iv2(a)} ends at ${a[1]} and ${iv2(b)} ends at ${b[1]}. Which pointer does the code move?`, right: moveI ? 'i, in the first list' : 'j, in the second list', wrong: [moveI ? 'j, in the second list' : 'i, in the first list', 'Both pointers'] } } : {};
+      const ask2 = round < 3 && a[1] !== b[1] ? { ask: { q: `${iv2(a)} ends at ${a[1]} and ${iv2(b)} ends at ${b[1]}. Which pointer does the code move?`, right: moveI ? 'i, in the first list' : 'j, in the second list', wrong: [moveI ? 'j, in the second list' : 'i, in the first list', 'Both pointers'] } } : {};
       if (moveI) { i++; s(8, `${iv2(a)} ends first, at ${a[1]}. It cannot meet a later interval, so move i to ${i}.`, show(false), [['i', i], ['j', j]], ask2); }
       else { j++; s(9, `${iv2(b)} ends at ${b[1]}, which is not after ${a[1]}. It cannot meet a later interval, so move j to ${j}.`, show(false), [['i', i], ['j', j]], ask2); }
       round++;
@@ -172,9 +174,9 @@ DSA.problem({
   hints: ['Checking every interval for every query is too slow. Would it help to answer the queries in another order?', 'Answer the queries from small to large. Then intervals only ever enter the set of candidates by start, and they leave it for good once they end.', 'Sort intervals by start and queries by value. For each query, push the intervals that have started into a min-heap by size. Pop tops that end before the query. The top is the answer.'],
   idea: 'With queries in rising order, an interval that has started stays started, and one that ended before a query has ended for all later queries too. So each interval is pushed once and popped at most once. The heap top is the smallest interval that has started and, after the pops, has not ended.',
   steps: ['Sort the intervals by start.', 'Sort the queries by value, and keep each original position.', 'For each query q: push [size, end] for every interval with start ≤ q.', 'Pop while the top of the heap has end < q.', 'If the heap is not empty, the size on top is the answer for this query.', 'Store it at the original position of the query.'],
-  cx: 'O((n + q) log n) time plus the two sorts, O(n + q) space.',
+  cx: 'O(n log n + q log q) time for n intervals and q queries. O(n + q) space.',
   traps: ['Writing answers in sorted order. Each answer must go back to the original position of its query.', 'Trying to remove every ended interval from the heap. Only the top matters, so remove ended intervals when they reach the top.', 'Forgetting the + 1 in the size. The interval [4, 4] has size 1.'],
-  follow: 'If queries arrive one at a time, you cannot sort them. Then sort intervals by size and paint uncovered points with a union-find that skips painted points.',
+  follow: 'If queries arrive one at a time, you cannot sort them. With small coordinates, compute the answer for every point first. Take intervals from small to large and paint their unpainted points. A union-find skips the painted points.',
   fn: 'minInterval',
   uses: ['Heap'],
   code: [
@@ -203,6 +205,8 @@ DSA.problem({
     [{ iv: [[2, 3], [2, 5], [1, 8], [20, 25]], qs: [2, 19, 5, 22] }, [2, -1, 4, 6]],
     [{ iv: [[1, 1]], qs: [1] }, [1]],
     [{ iv: [[5, 6]], qs: [4, 7, 6] }, [-1, -1, 2]],
+    [{ iv: [[1, 10], [2, 3]], qs: [5, 2, 5, 11] }, [10, 2, 10, -1]],
+    [{ iv: [[4, 6], [1, 3], [2, 4]], qs: [3, 4, 1] }, [3, 3, 3]],
   ],
   // Slow and independent: for each query, look at every interval.
   brute: d => d.qs.map(q => { let best = -1; for (const [l, r] of d.iv) if (l <= q && q <= r && (best === -1 || r - l + 1 < best)) best = r - l + 1; return best; }),

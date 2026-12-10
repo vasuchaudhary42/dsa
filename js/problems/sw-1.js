@@ -65,7 +65,7 @@ DSA.problem({
   call: (f, d) => f(d.s, d.k),
   presets: [{ s: 'AABABBA', k: 1 }, { s: 'ABAB', k: 2 }, { s: 'ABCDE', k: 1 }],
   gen: () => ({ s: R(3 + Math.floor(Math.random() * 6), 0, 2).map(x => 'ABC'[x]).join(''), k: Math.floor(Math.random() * 3) }),
-  tests: [[{ s: 'ABAB', k: 2 }, 4], [{ s: 'AABABBA', k: 1 }, 4], [{ s: 'A', k: 0 }, 1], [{ s: 'ABCDE', k: 1 }, 2], [{ s: 'AAAB', k: 0 }, 3], [{ s: '', k: 2 }, 0]],
+  tests: [[{ s: 'ABAB', k: 2 }, 4], [{ s: 'AABABBA', k: 1 }, 4], [{ s: 'A', k: 0 }, 1], [{ s: 'ABCDE', k: 1 }, 2], [{ s: 'AAAB', k: 0 }, 3], [{ s: '', k: 2 }, 0], [{ s: 'AB', k: 5 }, 2], [{ s: 'BAAAB', k: 2 }, 5], [{ s: 'ABBBCA', k: 1 }, 4]],
   // Slow and independent: for every substring, count each letter from scratch and keep the best valid length.
   brute: d => { let best = 0; for (let i = 0; i < d.s.length; i++) for (let j = i; j < d.s.length; j++) { const part = d.s.slice(i, j + 1), top = Math.max(...[...new Set(part)].map(c => part.split(c).length - 1)); if (part.length - top <= d.k) best = Math.max(best, part.length); } return best; },
   run(d) {
@@ -82,8 +82,9 @@ DSA.problem({
         const need = r - left + 1 - maxFreq, out = str[left]; count[out]--; left++;
         s(9, `Length ${r - left + 2} − maxFreq ${maxFreq} = ${need}, more than k = ${k}. Drop "${out}" at index ${left - 1}: its count is now ${count[out]} and left = ${left}.`, show(r), vars(r), ask); ask = {};
       }
-      const now = r - left + 1; if (now > best) { best = now; bw = [left, r]; }
-      s(11, `Window "${str.slice(left, r + 1)}": length ${now} − maxFreq ${maxFreq} = ${now - maxFreq}, at most k = ${k}. ${bw[1] === r && bw[0] === left ? 'New best = ' + best + '.' : 'best stays ' + best + '.'}`, show(r), vars(r), ask);
+      const now = r - left + 1, isNew = now > best, real = Math.max(0, ...Object.values(count)); if (isNew) { best = now; bw = [left, r]; }
+      // After a shrink maxFreq can be higher than any count in the window. Say so, or the arithmetic looks wrong.
+      s(11, `Window "${str.slice(left, r + 1)}": length ${now} − maxFreq ${maxFreq} = ${now - maxFreq}, at most k = ${k}. ${isNew ? 'New best = ' + best + '.' : maxFreq > real ? `maxFreq is an old value here: the highest count is now ${real}. That is safe, because this window is not longer than best = ${best}.` : 'best stays ' + best + '.'}`, show(r), vars(r), ask);
     }
     s(13, n ? `Return ${best}. The piece "${str.slice(bw[0], bw[1] + 1)}" becomes one letter with at most ${plural(k, 'change')}.` : 'The string is empty, so the answer is 0.', [win('s', str.split(''), n, n, bw)], [['best', best]], { end: true });
     F.res = best; return F;
@@ -119,7 +120,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.k),
   presets: [{ nums: [10, 5, 2, 6], k: 100 }, { nums: [2, 3, 4, 1, 5], k: 12 }, { nums: [1, 2, 3], k: 0 }],
   gen: () => ({ nums: R(3 + Math.floor(Math.random() * 5), 1, 6), k: Math.floor(Math.random() * 40) }),
-  tests: [[{ nums: [10, 5, 2, 6], k: 100 }, 8], [{ nums: [1, 2, 3], k: 0 }, 0], [{ nums: [1, 1, 1], k: 1 }, 0], [{ nums: [5], k: 6 }, 1], [{ nums: [1, 1, 1], k: 2 }, 6], [{ nums: [7], k: 7 }, 0]],
+  tests: [[{ nums: [10, 5, 2, 6], k: 100 }, 8], [{ nums: [1, 2, 3], k: 0 }, 0], [{ nums: [1, 1, 1], k: 1 }, 0], [{ nums: [5], k: 6 }, 1], [{ nums: [1, 1, 1], k: 2 }, 6], [{ nums: [7], k: 7 }, 0], [{ nums: [3, 9, 2], k: 5 }, 2]],
   // Slow and independent: multiply out every subarray from its start.
   brute: d => { let c = 0; for (let i = 0; i < d.nums.length; i++) for (let j = i; j < d.nums.length; j++) if (d.nums.slice(i, j + 1).reduce((p, v) => p * v, 1) < d.k) c++; return c; },
   run(d) {
@@ -128,7 +129,7 @@ DSA.problem({
     const show = (r, list) => [win('nums', a, left, r, null), L('pieces counted in this step', list || [])];
     const vars = r => [['left', left], ['r', r], ['prod', prod], ['k', k], ['count', count]];
     if (k <= 1) {
-      s(2, `k is ${k}. Every product of positive whole numbers is at least 1, so no piece is below k. Return 0.`, [A('nums', a, { cls: () => 'out' })], [['k', k]], { end: true, ask: { q: `k = ${k} and every value is 1 or more. How many pieces have a product below k?`, right: '0', wrong: [String(n), String(n * (n + 1) / 2 + 1)] } });
+      s(2, `k is ${k}. Every product of positive whole numbers is at least 1, so no piece is below k. Return 0.`, [A('nums', a, { cls: () => 'out' })], [['k', k]], { end: true, ask: { q: `k = ${k} and every value is 1 or more. How many pieces have a product below k?`, right: '0', wrong: [String(n || 1), String(n * (n + 1) / 2 + 2)] } });
       F.res = 0; return F;
     }
     s(3, `The window is nums[left..r] and prod is its product. It is valid while prod is below k = ${k}.`, show(-1), [['left', 0], ['prod', 1], ['k', k], ['count', 0]]);
@@ -184,7 +185,7 @@ DSA.problem({
     const a = d.nums, k = d.k, n = a.length, F = [], s = rec(F); let left = 0, zeros = 0, best = 0, bw = null;
     const show = r => [win('nums', a, left, r, bw)];
     const vars = r => [['left', left], ['r', r], ['zeros', zeros], ['k', k], ['best', best]];
-    s(2, `The window is nums[left..r]. It is valid while it holds at most k = ${k} zeros, because those can all be flipped.`, show(-1), [['left', 0], ['zeros', 0], ['k', k], ['best', 0]]);
+    s(2, `The window is nums[left..r]. It is valid while it holds at most k zeros, because those can all be flipped. Here k = ${k}.`, show(-1), [['left', 0], ['zeros', 0], ['k', k], ['best', 0]]);
     for (let r = 0; r < n; r++) {
       if (a[r] === 0) zeros++;
       s(4, a[r] === 0 ? `Index ${r} holds 0, so zeros goes up to ${zeros}.` : `Index ${r} holds 1. Nothing to flip: zeros stays ${zeros}.`, show(r), vars(r));
@@ -245,9 +246,10 @@ DSA.problem({
           { ask: { q: `Index ${r} holds 0. ${old === -1 ? 'No zero was seen before' : 'The last zero was at index ' + old}, and left is ${oldLeft}. Where is left after this step?`, right, wrong: others(right, [String(r + 1), String(r), String(oldLeft + 1), String(Math.max(old, 0))]) } });
       }
       const len = r - left; let isNew = false; if (len > best) { best = len; bw = [left, r]; isNew = true; }
-      s(8, `${a[r] === 1 ? 'Index ' + r + ' holds 1. ' : ''}Window [${left}..${r}] has ${r - left + 1} ${r === left ? 'element' : 'elements'}. One is deleted, so r − left = ${len} can stay. ${isNew ? 'New best = ' + best + '.' : 'best stays ' + best + '.'}`, show(r), vars(r));
+      s(8, `${a[r] === 1 ? 'Index ' + r + ' holds 1. ' : ''}Window [${left}..${r}] has ${r - left + 1} ${r === left ? 'element' : 'elements'}. One is deleted, so r − left = ${len} ${len === 1 ? 'one stays' : 'ones stay'}. ${isNew ? 'New best = ' + best + '.' : 'best stays ' + best + '.'}`, show(r), vars(r));
     }
-    s(10, bw ? `Return ${best}. Delete one element from the window at indexes ${bw[0]} to ${bw[1]} and ${plural(best, 'one')} stay in a row.` : 'No window leaves a single 1 after the deletion, so the answer is 0.', [A('nums', a, { cls: x => (bw && x >= bw[0] && x <= bw[1] ? 'hit' : 'pre') })], [['best', best]], { end: true });
+    const z = bw ? a.slice(bw[0], bw[1] + 1).indexOf(0) : -1;
+    s(10, bw ? `Return ${best}. The best window is indexes ${bw[0]} to ${bw[1]}. ${z >= 0 ? 'Delete its 0 at index ' + (bw[0] + z) : 'It has no zero, so delete a 1 at one end'} and ${best === 1 ? '1 one stays' : best + ' ones stay in a row'}.` : 'No window leaves a single 1 after the deletion, so the answer is 0.', [A('nums', a, { cls: x => (bw && x >= bw[0] && x <= bw[1] ? 'hit' : 'pre') })], [['best', best]], { end: true });
     F.res = best; return F;
   },
 });

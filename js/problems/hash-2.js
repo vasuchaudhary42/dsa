@@ -16,13 +16,13 @@ const pairWalk = (F, X, Y, o) => {
   ];
   for (let i = 0; i < X.length; i++) {
     const a = X[i], b = Y[i], vars = [['i', i], [o.an, a], [o.bn, b]];
-    s(o.ln[0], `Position ${i} pairs the ${o.k1} ${q(a)} with the ${o.k2} ${q(b)}. Both maps must agree with this pair.`, show(i), vars);
+    s(o.ln[0], `Position ${i}: the ${o.k1} is ${q(a)} and the ${o.k2} is ${q(b)}. Both maps must agree with this pair.`, show(i), vars);
     const fail1 = m1.has(a) && m1.get(a) !== b, fail2 = !fail1 && m2.has(b) && m2.get(b) !== a;
     const opts = ['Go on: the pair fits both maps', `Return false: ${q(a)} already has another ${o.k2}`, `Return false: ${q(b)} already belongs to another ${o.k1}`];
     const right = opts[fail1 ? 1 : fail2 ? 2 : 0];
     const ask = i >= 3 && !fail1 && !fail2 && !m1.has(a) ? {} : { ask: { q: `${o.m1} holds ${m1.size ? pairs(m1).join(', ') : 'nothing'}. The new pair is ${q(a)} with ${q(b)}. What happens?`, right, wrong: opts.filter(x => x !== right) } };
     if (fail1) { s(o.ln[1], `${o.m1} says ${q(a)} goes with ${q(m1.get(a))}, but here it meets ${q(b)}. One ${o.k1} cannot have two partners. Return false.`, show(i, true), vars, { end: true, ...ask }); return false; }
-    if (fail2) { s(o.ln[2], `${q(a)} is new, but ${o.m2} says ${q(b)} already belongs to ${q(m2.get(b))}. Two different ${o.p1} cannot share one ${o.k2}. Return false.`, show(i, true), vars, { end: true, ...ask }); return false; }
+    if (fail2) { s(o.ln[2], `${q(a)} is new in ${o.m1}. But ${o.m2} says the ${o.k2} ${q(b)} already belongs to the ${o.k1} ${q(m2.get(b))}. Two different ${o.p1} cannot share one ${o.k2}. Return false.`, show(i, true), vars, { end: true, ...ask }); return false; }
     const known = m1.has(a);
     s(o.ln[2], known ? `${q(a)} → ${q(b)} is already in ${o.m1}, and ${q(b)} → ${q(a)} is in ${o.m2}. Both checks pass.` : `${q(a)} has no partner yet, and ${q(b)} belongs to nothing yet. Both checks pass.`, show(i), vars, ask);
     m1.set(a, b); m2.set(b, a);
@@ -117,11 +117,12 @@ DSA.problem({
     const F = [], s = rec(F), words = d.s.split(' '), letters = d.pattern.split('');
     const start = [A('pattern', letters), A('words', words), L('toWord: letter → its word', []), L('toLetter: word → its letter', [])];
     s(2, `Split the sentence at spaces: ${times(words.length).replace('time', 'word')}.`, start, [['words', words.length], ['letters', letters.length]]);
+    const lenAsk = { q: `The sentence has ${words.length} word${words.length === 1 ? '' : 's'} and the pattern has ${letters.length} letter${letters.length === 1 ? '' : 's'}. What happens?`, right: words.length !== letters.length ? 'Return false: they cannot pair up' : 'Go on: pair them by position', wrong: [words.length !== letters.length ? 'Go on: pair them by position' : 'Return false: they cannot pair up'] };
     if (words.length !== letters.length) {
-      s(3, `There are ${words.length} word${words.length === 1 ? '' : 's'} but ${letters.length} letter${letters.length === 1 ? '' : 's'}. They cannot pair up one to one, so return false.`, start, [['words', words.length], ['letters', letters.length]], { end: true });
+      s(3, `There are ${words.length} word${words.length === 1 ? '' : 's'} but ${letters.length} letter${letters.length === 1 ? '' : 's'}. They cannot pair up one to one, so return false.`, start, [['words', words.length], ['letters', letters.length]], { end: true, ask: lenAsk });
       F.res = false; return F;
     }
-    s(4, `The lengths match: ${letters.length} and ${words.length}. Two empty maps will hold the pairs, one for each direction.`, start, []);
+    s(4, `The lengths match: ${letters.length} and ${words.length}. Two empty maps will hold the pairs, one for each direction.`, start, [], { ask: lenAsk });
     F.res = pairWalk(F, letters, words, { xn: 'pattern', yn: 'words', m1: 'toWord', m2: 'toLetter', k1: 'letter', p1: 'letters', k2: 'word', an: 'c', bn: 'w', ln: [6, 7, 8, 10, 12] });
     return F;
   },
@@ -255,7 +256,7 @@ DSA.problem({
   call: (f, d) => f(d.nums1, d.nums2),
   presets: [{ nums1: [1, 2, 3, 3], nums2: [2, 4, 6, 2] }, { nums1: [1, 2, 3, 3], nums2: [1, 1, 2, 2] }, { nums1: [5, 5], nums2: [5] }],
   gen: () => ({ nums1: R(1 + Math.floor(Math.random() * 6), 1, 6), nums2: R(1 + Math.floor(Math.random() * 6), 1, 6) }),
-  tests: [[{ nums1: [1, 2, 3], nums2: [2, 4, 6] }, [[1, 3], [4, 6]]], [{ nums1: [1, 2, 3, 3], nums2: [1, 1, 2, 2] }, [[3], []]], [{ nums1: [1], nums2: [1] }, [[], []]], [{ nums1: [-1, 0, -1], nums2: [7] }, [[-1, 0], [7]]]],
+  tests: [[{ nums1: [1, 2, 3], nums2: [2, 4, 6] }, [[1, 3], [4, 6]]], [{ nums1: [1, 2, 3, 3], nums2: [1, 1, 2, 2] }, [[3], []]], [{ nums1: [1], nums2: [1] }, [[], []]], [{ nums1: [-1, 0, -1], nums2: [7] }, [[-1, 0], [7]]], [{ nums1: [1, 1, 2], nums2: [2, 2, 3, 3] }, [[1], [3]]]],
   // Slow and independent: scan the other array for every value, then drop repeats with indexOf.
   brute: d => { const diff = (a, b) => a.filter(v => !b.includes(v)).filter((v, i, list) => list.indexOf(v) === i); return [diff(d.nums1, d.nums2), diff(d.nums2, d.nums1)]; },
   same: (got, want) => Array.isArray(got) && got.length === 2 && DSA.same.unordered(got[0], want[0]) && DSA.same.unordered(got[1], want[1]),
@@ -370,7 +371,7 @@ DSA.problem({
     '}',
   ],
   call: (f, d) => f(d.word1, d.word2),
-  presets: [{ word1: 'cabbba', word2: 'abbccc' }, { word1: 'aabc', word2: 'bbca' }, { word1: 'aab', word2: 'ccd' }],
+  presets: [{ word1: 'cabbba', word2: 'abbccc' }, { word1: 'aabb', word2: 'abbb' }, { word1: 'aab', word2: 'ccd' }],
   gen: () => {
     const n = 1 + Math.floor(Math.random() * 6), word1 = Array.from({ length: n }, () => pick(['a', 'b', 'c'])).join(''), r = Math.random();
     if (r < 0.45) { const to = pick(['abc', 'bca', 'cab', 'acb', 'bac']); const w = word1.split('').map(ch => to[ch.charCodeAt(0) - 97]); for (let i = w.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [w[i], w[j]] = [w[j], w[i]]; } return { word1, word2: w.join('') }; }
@@ -420,12 +421,12 @@ DSA.problem({
         s(7, `"${ch}" is used by ${c1[ch] ? 'word1' : 'word2'} only. An exchange needs both letters to be present, so no move brings in a new letter or removes one. Return false.`, show(3, -1, x, true), [['i', ch.charCodeAt(0) - 97], ['letter', ch]], { end: true, ...ask });
         F.res = false; return F;
       }
-      s(7, `"${ch}" is used by both words (${times(c1[ch])} and ${times(c2[ch])}). The counts may differ here.${x === 0 ? ' Letters used by no word also pass.' : ''}`, show(3, -1, x), [['i', ch.charCodeAt(0) - 97], ['letter', ch]], ask);
+      s(7, `"${ch}" is used by both words (${times(c1[ch])} and ${times(c2[ch])}). This check does not compare the counts.${x === 0 ? ' Letters used by no word also pass.' : ''}`, show(3, -1, x), [['i', ch.charCodeAt(0) - 97], ['letter', ch]], ask);
     }
     const nz = cnt => used.map(ch => cnt[ch]).sort((a, b) => a - b);
     sorted = [nz(c1), nz(c2)];
     const k = used.length;
-    s(9, `Both words use the same letters. Sort both count arrays: c1 gives ${sorted[0].join(', ')} and c2 gives ${sorted[1].join(', ')}. The ${26 - k} zeros in front are not shown.`, show(3, -1, -1, false, -1), [], { ask: { q: 'Both words use the same letters. Why sort the counts before comparing them?', right: 'Counts can move between letters', wrong: ['Sorting puts the letters in order', 'Counts must match letter by letter'] } });
+    s(9, `Both words use the same letters. Sort both count arrays: c1 gives ${sorted[0].join(', ')} and c2 gives ${sorted[1].join(', ')}.${k < 26 ? ' The zeros in front are not shown.' : ''}`, show(3, -1, -1, false, -1), [], { ask: { q: 'Both words use the same letters. Why sort the counts before comparing them?', right: 'Counts can move between letters', wrong: ['Sorting puts the letters in order', 'Counts must match letter by letter'] } });
     for (let j = 0; j < k; j++) {
       const i = 26 - k + j, a = sorted[0][j], b = sorted[1][j];
       if (a !== b) {

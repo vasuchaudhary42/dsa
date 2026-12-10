@@ -37,6 +37,7 @@ const arrows = (list, len) => {
   return Object.values(at);
 };
 // Two or three wrong answers for a Predict question: all different, none equal to the right one.
+const cap = t => t[0].toUpperCase() + t.slice(1);
 const others = (right, list) => [...new Set(list.map(String))].filter(x => x !== String(right)).slice(0, 2);
 
 DSA.problem({
@@ -48,7 +49,7 @@ DSA.problem({
   steps: ['serialize: walk the tree in preorder.', 'For a missing node write # and return.', 'For a node write its value, then walk its left side, then its right side.', 'Join all pieces with commas.', 'deserialize: split the text at the commas and keep an index p.', 'build reads piece p and moves p forward. For # it returns null.', 'For a value it makes a node, builds the left side, builds the right side and returns the node.'],
   cx: 'O(n) time and O(n) space for both functions.',
   traps: ['Leaving out the null markers. Without them, many different trees give the same list of values.', 'Taking the next piece with shift on the array. It can cost O(n) each time; keep an index instead.', 'Joining without a separator. The values 1 and 23 then look the same as 12 and 3.', 'Forgetting Number when reading. The values come back as strings, and "5" is not 5.'],
-  follow: 'A level-order version with a queue also works; it is the format LeetCode shows. For a binary search tree (449) no markers are needed: the preorder values and the search tree rule fix the shape.',
+  follow: 'On LeetCode the two functions are methods of a Codec class. A level-order version with a queue also works; it is the format LeetCode shows. For a binary search tree (449) no markers are needed: the preorder values and the search tree rule fix the shape.',
   fn: 'codec',
   code: [
     'function serialize(root) {',
@@ -264,15 +265,15 @@ DSA.problem({
       const n = tr.nodes[i], leaf = n.l < 0 && n.r < 0;
       s(2, `Visit ${nm(i)}. It is not missing, so its depth depends on its two children.`, show(i), [['node', n.v]]);
       let l = 0, r = 0;
-      if (leaf) s(4, `${nm(i)} is a leaf. Both of its children are missing, and a missing node returns 0. So L = 0 and R = 0.`, show(i), [['node', n.v], ['L', 0], ['R', 0]]);
+      if (leaf) s(4, `${cap(nm(i))} is a leaf. Both of its children are missing, and a missing node returns 0. So L = 0 and R = 0.`, show(i), [['node', n.v], ['L', 0], ['R', 0]]);
       else {
         if (n.l >= 0) l = go(n.l);
-        s(3, n.l >= 0 ? `Back at ${nm(i)}: its left side returned ${l}, so L = ${l}.` : `${nm(i)} has no left child. A missing node returns 0, so L = 0.`, show(i), [['node', n.v], ['L', l]]);
+        s(3, n.l >= 0 ? `Back at ${nm(i)}: its left side returned ${l}, so L = ${l}.` : `${cap(nm(i))} has no left child. A missing node returns 0, so L = 0.`, show(i), [['node', n.v], ['L', l]]);
         if (n.r >= 0) r = go(n.r);
-        s(4, n.r >= 0 ? `Back at ${nm(i)}: its right side returned ${r}, so R = ${r}.` : `${nm(i)} has no right child. A missing node returns 0, so R = 0.`, show(i), [['node', n.v], ['L', l], ['R', r]]);
+        s(4, n.r >= 0 ? `Back at ${nm(i)}: its right side returned ${r}, so R = ${r}.` : `${cap(nm(i))} has no right child. A missing node returns 0, so R = 0.`, show(i), [['node', n.v], ['L', l], ['R', r]]);
       }
       D[i] = 1 + Math.max(l, r);
-      s(5, `Return 1 + max(${l}, ${r}) = ${D[i]}. ${leaf ? 'A leaf is one level by itself.' : `The deeper side is the ${l >= r ? 'left' : 'right'} one${l === r ? ' (a tie)' : ''}, and this node adds one level on top.`}`, show(i), [['node', n.v], ['L', l], ['R', r]], { ask: { q: `At ${nm(i)}: L = ${l} and R = ${r}. What does this call return?`, right: String(D[i]), wrong: others(D[i], [l + r + 1, Math.max(l, r), l + r, D[i] + 1]) } });
+      s(5, `Return 1 + max(${l}, ${r}) = ${D[i]}. ${leaf ? 'A leaf is one level by itself.' : `${l === r ? 'Both sides are equally deep' : `The deeper side is the ${l > r ? 'left' : 'right'} one`}, and this node adds one level on top.`}`, show(i), [['node', n.v], ['L', l], ['R', r]], { ask: { q: `At ${nm(i)}: L = ${l} and R = ${r}. What does this call return?`, right: String(D[i]), wrong: others(D[i], [l + r + 1, Math.max(l, r), l + r, D[i] + 1]) } });
       return D[i];
     };
     const res = go(tr.root);
@@ -331,7 +332,7 @@ DSA.problem({
       if (lo > hi) { s(3, `For ${role}: lo = ${lo} is larger than hi = ${hi}. No values are left for this place, so return null.`, show(lo, hi, -1, parent), [['lo', lo], ['hi', hi]]); return; }
       const mid = (lo + hi) >> 1, v = nums[mid], wrong = others(v, [nums[lo], nums[hi], nums[Math.min(hi, mid + 1)]]);
       made.add(i); used.add(mid);
-      s(5, `${lo === hi ? `Range ${lo}..${hi} holds only ${v}` : `Range ${lo}..${hi}: the middle index is (${lo} + ${hi}) >> 1 = ${mid}`}. So ${v} becomes ${role}. ${mid - lo} value${mid - lo === 1 ? '' : 's'} left of it, ${hi - mid} right of it.`, show(lo, hi, mid, i), [['lo', lo], ['hi', hi], ['mid', mid]], wrong.length ? { ask: { q: `Range ${lo}..${hi} holds [${nums.slice(lo, hi + 1).join(', ')}]. Which value becomes ${role}?`, right: String(v), wrong } } : {});
+      s(5, `${lo === hi ? `Range ${lo}..${hi} holds only ${v}` : `Range ${lo}..${hi}: the middle index is (${lo} + ${hi}) >> 1 = ${mid}`}. So ${v} becomes ${role}. ${mid - lo} value${mid - lo === 1 ? '' : 's'} left of it, ${hi - mid} right of it.`, show(lo, hi, mid, i), [['lo', lo], ['hi', hi], ['mid', mid]], wrong.length ? { ask: { q: `Range ${lo}..${hi} holds [${nums.slice(lo, hi + 1).join(', ')}]. ${(hi - lo) % 2 ? 'The code rounds the middle index down. ' : ''}Which value becomes ${role}?`, right: String(v), wrong } } : {});
       if (lo === hi) { full.add(i); s(8, `${v} has no values on either side: both child ranges are empty, so both children are null. Return node ${v}.`, show(lo, hi, mid, i), [['lo', lo], ['hi', hi], ['mid', mid]]); return; }
       const n = tr.nodes[i];
       go(lo, mid - 1, n.l, `the left child of ${v}`, i);
@@ -342,7 +343,7 @@ DSA.problem({
       s(8, `Node ${v} has both of its sides. Return it${i === tr.root ? '.' : ' to the call that asked for it.'}`, show(lo, hi, mid, i), [['lo', lo], ['hi', hi], ['mid', mid]]);
     };
     go(0, nums.length - 1, tr.root, 'the root', -1);
-    s(10, `The first call returned node ${tr.nodes[tr.root].v} as the root. Every node took the middle of its range, so no side is more than one level deeper than the other.`, show(0, -1, -1, -1), [], { end: true });
+    s(10, `The first call returned node ${tr.nodes[tr.root].v} as the root. Every node took the middle of its range, so the tree is balanced. Level by level: ${res.map(v => (v === null ? 'null' : v)).join(', ')}.`, show(0, -1, -1, -1), [], { end: true });
     F.res = res; return F;
   },
 });

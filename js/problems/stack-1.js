@@ -13,7 +13,7 @@ DSA.problem({
   idea: 'Brackets close in the opposite order to the one they opened in. A stack returns items in exactly that order. So the top of the stack is always the only bracket that may close next.',
   steps: ['Make an empty stack and a table from each closing bracket to its opening bracket.', 'For an opening bracket: push it.', 'For a closing bracket: pop the top. If it is not the matching opening bracket, return false.', 'After the last character, return true only if the stack is empty.'],
   cx: 'O(n) time, O(n) space for the stack.',
-  traps: ['Returning true without checking that the stack is empty. "((" has no wrong pair but is not valid.', 'A closing bracket on an empty stack. Here pop gives undefined, which matches nothing, so the code returns false.', 'Counting each kind of bracket. "([)]" has equal counts but the order is wrong.'],
+  traps: ['Returning true without checking that the stack is empty. "((" has no wrong pair but is not valid.', 'A closing bracket when the stack is empty, as in ")(". In many languages that pop crashes, so check for empty first. Here pop gives undefined, which matches nothing.', 'Counting each kind of bracket. "([)]" has equal counts but the order is wrong.'],
   follow: 'With only one kind of bracket, a counter is enough: add 1 to open, subtract 1 to close, never go below 0. That uses O(1) space.',
 });
 
@@ -187,24 +187,25 @@ DSA.problem({
     }
   },
   run(d) {
-    const as = d.a, F = [], s = rec(F), st = [], gone = {};
+    const as = d.a, F = [], s = rec(F), st = [], gone = {}; let calm = 0;
+    const o = ['The top explodes', 'The new one explodes', 'Both explode', 'They never meet'];
+    const dir = v => (v > 0 ? 'right' : 'left');
+    const ask = (w, a, t) => ({ ask: { q: `The new one is ${a} and moves ${dir(a)}. The top of the stack is ${t} and moves ${dir(t)}. What happens?`, right: o[w], wrong: o.filter((x, k) => k !== w) } });
     const show = i => [A('asteroids (positive moves right, negative moves left)', as, { cls: x => (x === i ? 'on' : gone[x] ? 'bad' : x < i ? 'pre' : ''), ptrs: i >= 0 && i < as.length ? [{ n: 'a', i, c: 'p1' }] : [] }), L('stack of asteroids still alive', st.map(x => as[x]), 'stack')];
     s(2, 'The stack holds the asteroids that are still alive, in row order. All fights happen at its top.', show(-1), []);
     for (let i = 0; i < as.length; i++) {
       const a = as[i]; let alive = true, fought = false;
       while (alive && a < 0 && st.length && as[st[st.length - 1]] > 0) {
         const ti = st[st.length - 1], top = as[ti]; fought = true;
-        const o = [`${top} explodes`, `${a} explodes`, 'Both explode'];
-        const ask = w => ({ ask: { q: `${a} moves left and meets ${top}, which moves right. What happens?`, right: o[w], wrong: o.filter((x, k) => k !== w) } });
-        if (top < -a) { st.pop(); gone[ti] = 1; s(7, `Top ${top} is smaller than ${-a}, so ${top} explodes: pop it. ${a} keeps moving left.`, show(i), [['a', a], ['top', top], ['alive', alive]], ask(0)); }
-        else if (top === -a) { st.pop(); gone[ti] = 1; gone[i] = 1; alive = false; s(10, `${top} and ${a} have the same size. Both explode: pop ${top}, and ${a} is not alive.`, show(i), [['a', a], ['top', top], ['alive', alive]], ask(2)); }
-        else { gone[i] = 1; alive = false; s(10, `Top ${top} is bigger than ${-a}, so ${a} explodes. The stack does not change.`, show(i), [['a', a], ['top', top], ['alive', alive]], ask(1)); }
+        if (top < -a) { st.pop(); gone[ti] = 1; s(7, `They meet. Top ${top} is smaller than ${-a}, the size of ${a}. So ${top} explodes: pop it. ${a} keeps moving left.`, show(i), [['a', a], ['top', top], ['alive', alive]], ask(0, a, top)); }
+        else if (top === -a) { st.pop(); gone[ti] = 1; gone[i] = 1; alive = false; s(10, `They meet. ${top} and ${a} have the same size. Both explode: pop ${top}, and ${a} is not alive.`, show(i), [['a', a], ['top', top], ['alive', alive]], ask(2, a, top)); }
+        else { gone[i] = 1; alive = false; s(10, `They meet. Top ${top} is bigger than ${-a}, the size of ${a}. So ${a} explodes. The stack does not change.`, show(i), [['a', a], ['top', top], ['alive', alive]], ask(1, a, top)); }
       }
       if (alive) {
         const t = st.length ? as[st[st.length - 1]] : null;
-        const why = a > 0 ? `${a} moves right, away from everything on the stack.` : t === null ? (fought ? `Nothing is left in front of ${a}.` : `${a} moves left and nothing is before it.`) : `The top ${t} also moves left, so ${a} never meets it.`;
+        const why = a > 0 ? (t === null ? `${a} moves right and the stack is empty.` : `${a} moves right. Everything on the stack is behind it, so it meets nothing.`) : t === null ? (fought ? `Nothing is left in front of ${a}.` : `${a} moves left and nothing is before it.`) : `The top ${t} also moves left, so ${a} never meets it.`;
         st.push(i);
-        s(13, `${why} Push ${a}.`, show(i), [['a', a], ['alive', true]]);
+        s(13, `${why} Push ${a}.`, show(i), [['a', a], ['alive', true]], t !== null && !fought && calm++ < 2 ? ask(3, a, t) : {});
       }
     }
     const res = st.map(x => as[x]);
@@ -241,7 +242,7 @@ DSA.problem({
   // Slow and independent: delete the first "letter then star" pair from the text, again and again.
   brute: d => { let t = d.s; const re = /[^*]\*/; while (re.test(t)) t = t.replace(re, ''); return t; },
   run(d) {
-    const str = d.s, F = [], s = rec(F), st = [], gone = {};
+    const str = d.s, F = [], s = rec(F), st = [], gone = {}; let asked = 0;
     const show = i => [A('s', str.split(''), { cls: x => (x === i ? 'on' : gone[x] ? 'bad' : x < i ? 'pre' : ''), ptrs: i >= 0 && i < str.length ? [{ n: 'c', i, c: 'p1' }] : [] }), L('stack of letters still kept', st.map(x => str[x]), 'stack')];
     s(2, 'The stack holds the letters that are still kept. Its top is the nearest letter to the left.', show(-1), []);
     for (let i = 0; i < str.length; i++) {
@@ -250,7 +251,7 @@ DSA.problem({
         const ti = st.pop(), top = ti === undefined ? null : str[ti];
         if (ti !== undefined) { gone[ti] = 1; gone[i] = 1; }
         const wrong = ['Nothing is removed'].concat(st.length ? [`The bottom of the stack, "${str[st[0]]}" from index ${st[0]}`] : []);
-        s(4, top === null ? 'A star, but no letter is left to remove.' : `A star. The nearest letter still kept is "${top}" from index ${ti}, the top of the stack. Pop it.`, show(i), [['c', c]], top === null ? {} : { ask: { q: `The star at index ${i} arrives. What does it remove?`, right: `The top of the stack, "${top}" from index ${ti}`, wrong } });
+        s(4, top === null ? 'A star, but no letter is left to remove.' : `A star. The nearest letter still kept is "${top}" from index ${ti}, the top of the stack. Pop it.`, show(i), [['c', c]], top === null || asked++ >= 3 ? {} : { ask: { q: `The star at index ${i} arrives. What does it remove?`, right: `The top of the stack, "${top}" from index ${ti}`, wrong } });
       } else {
         st.push(i);
         s(5, `"${c}" is a letter. Push it. A later star may still remove it.`, show(i), [['c', c]]);
@@ -267,7 +268,7 @@ DSA.problem({
   ask: 'A number is given as a string of digits. Remove exactly k digits so that the number left is as small as possible. Return it as a string without leading zeros, or "0" if nothing is left.',
   signals: ['Remove items to make a sequence smallest or largest while keeping the order.', 'A digit should go when a smaller digit comes right after it.'],
   hints: ['Two numbers have the same length. Which digit decides which one is smaller?', 'The leftmost digit where they differ. So look for the first digit that is bigger than the digit after it. Removing it puts a smaller digit in an earlier place.', 'Keep the chosen digits on a stack. Before pushing a digit, pop every top that is bigger while k is above 0. If k is left at the end, cut from the end.'],
-  idea: 'An earlier place counts more than a later one. Swapping a big digit for a smaller one in an earlier place always wins. The pops keep the stack monotonic, which means its digits never fall from bottom to top. Then no removal inside it can help, so spare removals take the biggest digits at the end.',
+  idea: 'An earlier place counts more than a later one. So removing a digit that has a smaller digit right after it always makes the number smaller. While k is above 0, the pops keep the stack monotonic: its digits never fall from bottom to top. If k is still above 0 at the end, no such pair is left, and the biggest digits are at the end. Cut them there.',
   steps: ['For each digit c: while k > 0 and the top of the stack is bigger than c, pop and lower k.', 'Push c.', 'After the loop, if k is still above 0, pop k digits from the end.', 'Join the stack, drop leading zeros, and return "0" if nothing is left.'],
   cx: 'O(n) time, O(n) space. Each digit is pushed once and popped at most once.',
   traps: ['Forgetting the leftover k. For "12345" nothing is popped in the loop, so the last k digits must be cut.', 'Leaving leading zeros: "10200" with k = 1 gives "0200", which must become "200".', 'Returning an empty string when every digit is removed. The answer is "0".', 'Popping equal digits. Use "bigger than", not "bigger than or equal": removing an equal digit gains nothing and wastes k.'],

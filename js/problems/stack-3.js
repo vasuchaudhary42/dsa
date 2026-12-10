@@ -56,7 +56,7 @@ DSA.problem({
     let s = expr(0); while (s.length > 20) s = expr(0);
     return { s };
   },
-  tests: [[{ s: '1 + 1' }, 2], [{ s: ' 2-1 + 2 ' }, 3], [{ s: '(1+(4+5+2)-3)+(6+8)' }, 23], [{ s: '0' }, 0], [{ s: '-(3 - 12)' }, 9], [{ s: '1-(-2)' }, 3], [{ s: '10 - (4 - (2 - 30))' }, -22]],
+  tests: [[{ s: '1 + 1' }, 2], [{ s: ' 2-1 + 2 ' }, 3], [{ s: '(1+(4+5+2)-3)+(6+8)' }, 23], [{ s: '0' }, 0], [{ s: '-(3 - 12)' }, 9], [{ s: '1-(-2)' }, 3], [{ s: '10 - (4 - (2 - 30))' }, -22], [{ s: '100 - (20 + 3)' }, 77], [{ s: '((7))' }, 7], [{ s: '2-(1-(3+4))-5' }, 3]],
   // Slow to write, clearly correct: a small parser that follows the grammar with recursion, no stack of our own.
   brute: d => {
     const t = d.s.replace(/ /g, ''); let p = 0;
@@ -69,7 +69,7 @@ DSA.problem({
     return expr() + 0;
   },
   run(d) {
-    const str = d.s, F = [], s = rec(F), stack = []; let result = 0, num = 0, sign = 1, asked = 0, digits = 0;
+    const str = d.s, F = [], s = rec(F), stack = []; let result = 0, num = 0, sign = 1, asked = 0, digits = 0, told = false;
     const show = i => [
       A('s', chars(str), { cls: x => (x === i ? 'on' : x < i ? 'pre' : ''), ptrs: i >= 0 && i < str.length ? [{ n: 'ch', i, c: 'p1' }] : [] }),
       L('stack (saved result, then saved sign)', stack.map((v, k) => (k % 2 ? 'sign ' + SG(v) : 'result ' + P(v))), 'stack'),
@@ -80,7 +80,8 @@ DSA.problem({
       const ch = str[i];
       if (ch >= '0' && ch <= '9') {
         const was = num; num = num * 10 + Number(ch); digits++;
-        s(6, `Digit ${ch}: num = ${was} × 10 + ${ch} = ${num}. ${digits === 1 ? 'The number may have more digits, so do not add it yet.' : 'One number can have many digits.'}`, show(i), vars());
+        const more = digits > 1 ? ' The digits so far make one number.' : told ? '' : ' The number may have more digits, so do not add it yet.'; told = true;
+        s(6, `Digit ${ch}: num = ${was} × 10 + ${ch} = ${num}.${more}`, show(i), vars());
       } else if (ch === '+' || ch === '-') {
         const was = result, add = sign * num; result += add;
         const ask = asked < 2 && digits ? { ask: { q: `"${ch === '+' ? '+' : '−'}" ends the number ${num}. result is ${P(was)} and sign is ${SG(sign)}. What is result now?`, right: P(result), wrong: others(result, [was - add, num]) } } : {};
@@ -94,10 +95,10 @@ DSA.problem({
         result = 0; sign = 1;
         s(14, 'Inside the bracket, start again: result = 0 and sign = +.', show(i), vars());
       } else if (ch === ')') {
-        const was = result, add = sign * num; result += add; num = 0; digits = 0;
+        const was = result, add = sign * num, had = digits; result += add; num = 0; digits = 0;
         const inner = result, sg = stack[stack.length - 1], prev = stack[stack.length - 2];
-        s(17, `")" ends the inner expression. Add its last number: ${P(was)} ${SG(sign)} ${Math.abs(add)} = ${P(inner)}. The bracket is worth ${P(inner)}.`, show(i), vars());
-        const ask = { ask: { q: `The bracket is worth ${P(inner)}. The stack holds sign ${SG(sg)} on top and result ${P(prev)} below it. What is result after both pops?`, right: P(prev + sg * inner), wrong: others(prev + sg * inner, [prev - sg * inner, inner]) } };
+        s(17, had ? `")" ends the inner expression. Add its last number: ${P(was)} ${SG(sign)} ${Math.abs(add)} = ${P(inner)}. The bracket is worth ${P(inner)}.` : `")" ends the inner expression. No number is waiting, because num is 0, so result stays ${P(inner)}. The bracket is worth ${P(inner)}.`, show(i), vars());
+        const ask = { ask: { q: `The bracket is worth ${P(inner)}. The stack holds result ${P(prev)} and sign ${SG(sg)}. Which one is popped first, and what does it do?`, right: `The sign ${SG(sg)}: result becomes ${P(sg * inner)}`, wrong: [`The saved result ${P(prev)}: result becomes ${P(prev + inner)}`, `The sign ${SG(-sg)}: result becomes ${P(-sg * inner)}`] } };
         result *= stack.pop();
         s(18, `Pop the sign ${SG(sg)}. It stood in front of the bracket: ${P(inner)} × ${sg === 1 ? '1' : '(−1)'} = ${P(result)}.`, show(i), vars(), ask);
         const mid = result; result += stack.pop();
@@ -105,7 +106,7 @@ DSA.problem({
       }
     }
     const ans = result + sign * num;
-    s(22, `No symbol follows the last number, so add it now: ${P(result)} ${SG(sign)} ${num} = ${P(ans)}. The answer is ${P(ans)}.`, show(str.length), [['answer', P(ans)]], { end: true });
+    s(22, digits ? `No symbol follows the last number, so add it now: ${P(result)} ${SG(sign)} ${num} = ${P(ans)}. The answer is ${P(ans)}.` : `No number is waiting, because num is 0. So sign × num adds nothing, and the answer is ${P(ans)}.`, show(str.length), [['answer', P(ans)]], { end: true });
     F.res = ans; return F;
   },
 });
@@ -227,7 +228,7 @@ DSA.problem({
   call: (f, d) => f(d.senate),
   presets: [{ senate: 'RDDRD' }, { senate: 'RDD' }, { senate: 'DRRDRR' }],
   gen: () => ({ senate: Array.from({ length: 1 + Math.floor(Math.random() * 8) }, () => pick(['R', 'D'])).join('') }),
-  tests: [[{ senate: 'RD' }, 'Radiant'], [{ senate: 'RDD' }, 'Dire'], [{ senate: 'R' }, 'Radiant'], [{ senate: 'DDRRR' }, 'Dire'], [{ senate: 'DRRDRR' }, 'Radiant']],
+  tests: [[{ senate: 'RD' }, 'Radiant'], [{ senate: 'RDD' }, 'Dire'], [{ senate: 'R' }, 'Radiant'], [{ senate: 'D' }, 'Dire'], [{ senate: 'RRDDD' }, 'Radiant'], [{ senate: 'DDRRR' }, 'Dire'], [{ senate: 'DRRDRR' }, 'Radiant']],
   // Slow and independent: try every possible ban at every turn (full game search), with no greedy rule.
   brute: d => {
     const str = d.senate, n = str.length;
@@ -284,9 +285,9 @@ DSA.problem({
   signals: ['Events arrive in time order and only the recent ones count.', 'What stops counting is always the oldest event: first in, first out.'],
   hints: ['Times only grow. If a call is too old for this ping, can it count for a later ping?', 'It cannot. So an old call can be thrown away for good, and the oldest calls are always the first to go.', 'Keep the times in a queue. Add t at the back. Remove from the front while the front is smaller than t − 3000. The answer is the size of the queue.'],
   idea: 'Because times only grow, the window start t − 3000 only moves right. A call that falls out of the window never comes back, and calls fall out in the order they arrived. A queue holds exactly the calls inside the window, so its size is the answer.',
-  steps: ['Keep an array of times and a head index for the front of the queue.', 'ping: push t at the back.', 'While the time at head is smaller than t − 3000, move head forward by one.', 'Return the number of entries from head to the end.'],
+  steps: ['Keep an array of times and a head index for the front of the queue.', 'ping: push t at the back.', 'While the time at head is smaller than t − 3000, move head forward by one. The loop always stops, because t itself is in the queue.', 'Return the number of entries from head to the end.'],
   cx: 'O(1) per ping on average: each time is added once and removed once. O(n) space with a head index, or O(window) with a real queue.',
-  traps: ['Removing with "smaller or equal". A call exactly 3000 ms ago still counts.', 'Counting with a loop over all calls on every ping. That is O(n) per ping.', 'Using shift on a JavaScript array. It moves every value, so a long burst of pings turns slow.', 'Checking for an empty queue is not needed: t itself was just pushed and is never too old.'],
+  traps: ['Removing with "smaller or equal". A call exactly 3000 ms ago still counts.', 'Counting with a loop over all calls on every ping. That is O(n) per ping.', 'Using shift on a JavaScript array. It moves every value, so a long burst of pings turns slow.', 'Moving head back to 0 on every ping and scanning again. head never moves back; that is what makes a ping O(1) on average.'],
   follow: 'If the times never left memory you could also binary search for t − 3000, in O(log n) per ping. With a hard memory limit, use a linked queue or a ring buffer so removed times are freed.',
   fn: 'RecentCounter',
   code: [

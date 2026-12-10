@@ -52,7 +52,7 @@ DSA.problem({
   idea: 'Walking the array twice is the same as walking the circle once from every start. In the second walk each waiting index sees every other value, so it finds its answer if one exists. Pushing only in the first walk means each index is answered once.',
   steps: ['Fill the result with −1 and make an empty stack of indexes.', 'Loop k from 0 to 2n − 1 and set i = k % n.', 'While the value at the top index is smaller than nums[i], pop it and store nums[i] as its answer.', 'If k < n, push i.', 'Indexes still on the stack hold the largest value. They keep −1.'],
   cx: 'O(n) time, O(n) space. The loop runs 2n times, and each index is pushed once and popped at most once.',
-  traps: ['Pushing indexes in the second walk too. The answers stay right, but the stack does extra work for indexes that are done.', 'Popping on equal values. An equal value is not bigger, so use a strict comparison.', 'Building a real array of length 2n. The index k % n does the same with no copy.'],
+  traps: ['Walking the array only once. An index whose bigger value stands before it in the array then keeps −1 by mistake.', 'Popping on equal values. An equal value is not bigger, so use a strict comparison.', 'Building a real array of length 2n. The index k % n does the same with no copy.'],
   follow: 'Next Greater Element I (496) asks the same for a list of queries. Run the stack once on the big array and store each answer in a map.',
   fn: 'nextGreaterElements',
   code: [
@@ -89,7 +89,7 @@ DSA.problem({
       if (k < n) { st.push(i); s(6, `${popped ? '' : top0 >= 0 ? `${a[top0]} on top is not smaller than ${a[i]}, so nothing is popped. ` : 'The stack is empty, so nothing is popped. '}k < n: push index ${i}. It now waits for a bigger value.`, show(i), [['k', k], ['i', i]], first ? ask : {}); }
       else s(6, `${popped ? '' : top0 >= 0 ? `${a[top0]} on top is not smaller than ${a[i]}, so nothing is popped. ` : 'The stack is empty. '}k = ${k} is not below n = ${n}, so index ${i} is not pushed a second time.`, show(i), [['k', k], ['i', i]], first ? ask : {});
     }
-    s(8, st.length ? `${plural(st.length, 'index')} stayed on the stack: no value in the circle is bigger, so the answer stays −1. Return [${res.join(', ')}].` : `Return [${res.join(', ')}].`, show(-1), [], { end: true });
+    s(8, st.length ? `${st.length === 1 ? '1 index' : st.length + ' indexes'} stayed on the stack. They hold the largest value, so no value in the circle is bigger and res keeps −1 there. Return [${res.join(', ')}].` : `Return [${res.join(', ')}].`, show(-1), [], { end: true });
     F.res = res; return F;
   },
 });
@@ -237,7 +237,9 @@ DSA.problem({
   call: (f, d) => f(d.arr),
   presets: [{ arr: [3, 1, 2, 4] }, { arr: [2, 2, 1, 2] }, { arr: [1, 2, 3] }],
   gen: () => ({ arr: R(1 + Math.floor(Math.random() * 6), 1, 9) }),
-  tests: [[{ arr: [3, 1, 2, 4] }, 17], [{ arr: [11, 81, 94, 43, 3] }, 444], [{ arr: [7] }, 7], [{ arr: [2, 2] }, 6], [{ arr: [1, 1, 1] }, 6], [{ arr: [30000, 29999, 29998, 29997] }, 299980]],
+  tests: [[{ arr: [3, 1, 2, 4] }, 17], [{ arr: [11, 81, 94, 43, 3] }, 444], [{ arr: [7] }, 7], [{ arr: [2, 2] }, 6], [{ arr: [1, 1, 1] }, 6], [{ arr: [30000, 29999, 29998, 29997] }, 299980],
+    // Values above the real limit, so that a two-value input already needs the modulo: 3,000,000,000 % 1,000,000,007.
+    [{ arr: [1000000000, 1000000000] }, 999999986], [{ arr: [1, 3, 1] }, 8]],
   brute: d => { let total = 0n; for (let i = 0; i < d.arr.length; i++) for (let j = i; j < d.arr.length; j++) total += BigInt(Math.min(...d.arr.slice(i, j + 1))); return Number(total % 1000000007n); },
   run(d) {
     const a = d.arr, n = a.length, MOD = 1e9 + 7, F = [], s = rec(F), st = [], parts = []; let total = 0, asked = 0, first = true;

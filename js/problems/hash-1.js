@@ -17,7 +17,7 @@ DSA.problem({
   steps: ['Make an empty map from value to index.', 'For each index i, compute need = target − a[i].', 'If need is in the map, return its index and i.', 'Otherwise store a[i] with index i and go on.'],
   cx: 'O(n) time, O(n) space for the map.',
   traps: ['Storing the value before the lookup. With target 6, a single 3 then pairs with itself.', 'Returning the values when the question asks for the indexes.', 'Sorting first: it loses the original indexes unless you keep them next to the values.'],
-  follow: 'If the array is already sorted (167), two pointers from both ends need O(1) space. The judge promises one answer, so the last line of this code is never reached there.',
+  follow: 'LeetCode promises exactly one answer, so the final "return null" of this code is never reached. If the array is already sorted (167), two pointers from both ends need only O(1) space.',
 });
 DSA.problem({
   num: 49, anim: 'anagrams',
@@ -49,7 +49,7 @@ DSA.problem({
   idea: 'No value can appear more than n times, so an array of n + 1 buckets has a place for every count. Reading the buckets from high to low gives the values from most to least frequent without sorting.',
   steps: ['Count each value with a map.', 'Make n + 1 empty buckets. Index c holds the values that appear c times.', 'Put every distinct value into its bucket.', 'Walk the buckets from index n down and collect values until there are k.'],
   cx: 'O(n) time, O(n) space.',
-  traps: ['Making only n buckets. A value that fills the whole array needs index n.', 'Indexing buckets by value instead of by count. Values can be huge or negative; counts cannot.', 'Taking a whole bucket can give more than k values. Cut the answer to k.'],
+  traps: ['Making only n buckets. A value that fills the whole array needs index n.', 'Indexing buckets by value instead of by count. Values can be huge or negative; counts cannot.', 'Taking a whole bucket can give more than k values when counts tie. Cut the answer to k at the end.'],
   follow: 'The other standard answer keeps a min-heap of size k over the counts: O(n log k). It is better when the data arrives as a stream.',
 });
 DSA.problem({
@@ -99,16 +99,16 @@ DSA.problem({
     s(2, `The map will hold the latest index of every value. Two equal values count only if their indexes differ by at most k = ${k}.`, show(0, -1), [['k', k]]);
     for (let i = 0; i < a.length; i++) {
       const x = a[i], has = last.has(x), j = has ? last.get(x) : -1, gap = i - j, right = !has ? 2 : gap <= k ? 0 : 1;
-      const ask = { ask: { q: `Index ${i} holds ${x}. ${has ? `Its latest earlier copy is at index ${j}` : `${x} is not in the map`}, and k = ${k}. What happens?`, right: opts[right], wrong: opts.filter((_, o) => o !== right) } };
+      const ask = { ask: { q: `Index ${i} holds ${x}. The map holds ${last.size ? [...last].map(([v, at]) => `${v} → ${at}`).join(', ') : 'nothing'}, and k = ${k}. What happens?`, right: opts[right], wrong: opts.filter((_, o) => o !== right) } };
       if (has && gap <= k) {
         s(5, `${x} was last seen at index ${j}. The gap is ${i} − ${j} = ${gap}, which is at most k = ${k}. Return true.`, show(i, j, 'hit'), [['i', i], ['x', x], ['gap', gap], ['k', k]], Object.assign({ end: true }, ask));
         F.res = true; return F;
       }
       s(5, has ? `${x} was last seen at index ${j}. The gap is ${i} − ${j} = ${gap}, more than k = ${k}. Older copies are even farther.` : `${x} is not in the map, so it has no earlier copy.`, show(i, j, 'out'), [['i', i], ['x', x]].concat(has ? [['gap', gap]] : [], [['k', k]]), ask);
       last.set(x, i);
-      s(6, has ? `Replace the index of ${x}: ${j} becomes ${i}. A later copy is closer to index ${i} than to index ${j}.` : `Store ${x} → ${i}.`, show(i, -1), [['i', i], ['x', x]]);
+      s(6, has ? `Replace the index of ${x}: ${j} becomes ${i}. Any later copy of ${x} is closer to index ${i} than to index ${j}.` : `Store ${x} → ${i}.`, show(i, -1), [['i', i], ['x', x]]);
     }
-    s(8, `The walk ended and no two equal values were within ${plural(k, 'step')}. Return false.`, show(a.length, -1), [['k', k]], { end: true });
+    s(8, `The walk ended. No two equal values had indexes at most ${k} apart. Return false.`, show(a.length, -1), [['k', k]], { end: true });
     F.res = false; return F;
   },
 });
@@ -159,7 +159,7 @@ DSA.problem({
         s(7, `Letter "${ch}" of t: its count is 0. s has no "${ch}" left to match it, so they are not anagrams. Return false.`, show(S.length, x, ch, 'bad'), [['ch', ch], ['count', 0]], Object.assign({ end: true }, ask));
         F.res = false; return F;
       }
-      s(7, `Letter "${ch}" of t: its count is ${c}, not 0. s still has one "${ch}" to match it.`, show(S.length, x, ch), [['ch', ch], ['count', c]], ask);
+      s(7, `Letter "${ch}" of t: its count is ${c}, not 0. s still has a copy of "${ch}" to match it.`, show(S.length, x, ch), [['ch', ch], ['count', c]], ask);
       count[ch] = c - 1;
       s(8, `Use one "${ch}": its count drops to ${count[ch]}.`, show(S.length, x, ch), [['ch', ch], ['count', count[ch]]]);
     }
@@ -176,7 +176,7 @@ DSA.problem({
   idea: 'A row and a column are equal exactly when their joined strings are equal. The map counts how many rows have each string. So one lookup per column adds all the rows that match it, with no cell by cell comparing.',
   steps: ['Make a map from row key to how many rows have that key.', 'For each row, join its values with commas and add 1 for that key.', 'For each column, collect its values from top to bottom and join them the same way.', 'Add the map count for that key to the answer, or 0 if the key is missing.'],
   cx: 'O(n²) time and O(n²) space for the keys.',
-  traps: ['Joining without a separator. The values 1, 11 and 11, 1 both become "111".', 'Storing true instead of a count. Two equal rows match one column twice.', 'Reading a column as grid[c][r] from a row loop. That reads the row again.'],
+  traps: ['Joining without a separator. The values 1, 11 and 11, 1 both become "111".', 'Storing true instead of a count. Two equal rows match one column twice.', 'Building column c from grid[c][r]. That reads row c again. The column is grid[r][c] with r going from top to bottom.'],
   follow: 'Without string keys, they may ask for a trie of the rows: insert each row, then walk each column down the trie. Same O(n²) time.',
   fn: 'equalPairs',
   code: [
@@ -209,7 +209,7 @@ DSA.problem({
       rows.set(key, old + 1);
       s(5, `Row ${r} joins to the key "${key}". ${old ? `That key is already there, so its count goes from ${old} to ${old + 1}.` : 'It is a new key with count 1.'}`, show(x => (x === r ? 'on' : x < r ? 'pre' : ''), key), [['key', key], ['count', old + 1]]);
     }
-    s(7, 'All rows are counted. Now each column asks the map how many rows look the same.', show(() => ''), [['pairs', pairs]]);
+    s(7, 'All rows are counted and pairs starts at 0. Now each column asks the map how many rows look the same.', show(() => ''), [['pairs', pairs]]);
     for (let c = 0; c < n; c++) {
       const col = []; for (let r = 0; r < n; r++) col.push(g[r][c]);
       const key = col.join(','), add = rows.get(key) || 0;
@@ -250,8 +250,8 @@ DSA.problem({
   brute: d => { for (let i = 0; i < d.nums.length; i++) for (let j = i + 1; j < d.nums.length; j++) if (d.nums[i] === d.nums[j]) return true; return false; },
   run(d) {
     const a = d.nums, F = [], s = rec(F), seen = new Set();
-    const show = (i, j) => [A('nums', a, { cls: x => (x === j ? 'hit' : x === i ? 'on' : x < i ? 'pre' : ''), ptrs: i < a.length ? [{ n: 'x', i, c: 'p1' }] : [] }), L('seen (a set)', [...seen])];
-    s(2, 'Start with an empty set. It will hold every value the walk has passed.', show(a.length, -1), []);
+    const show = (i, j) => [A('nums', a, { cls: x => (x === j ? 'hit' : x === i ? 'on' : x < i ? 'pre' : ''), ptrs: i >= 0 && i < a.length ? [{ n: 'x', i, c: 'p1' }] : [] }), L('seen (a set)', [...seen])];
+    s(2, 'Start with an empty set. It will hold every value the walk has passed.', show(-1, -1), []);
     for (let i = 0; i < a.length; i++) {
       const x = a[i], has = seen.has(x);
       const ask = { ask: { q: `The value at index ${i} is ${x}. Is ${x} already in the set?`, right: has ? 'Yes: return true' : 'No: add it and go on', wrong: [has ? 'No: add it and go on' : 'Yes: return true'] } };
@@ -277,7 +277,7 @@ DSA.problem({
   idea: 'The array is a stock with one bucket per letter. The magazine fills the buckets and the note takes letters out, one at a time. The note can be written exactly when no bucket is ever empty at the moment a letter is needed.',
   steps: ['Make an array of 26 zeroes.', 'Add 1 for each letter of the magazine.', 'For each letter of the note: if its count is 0, return false.', 'Otherwise subtract 1 and go on.', 'Return true after the last letter.'],
   cx: 'O(m + n) time for the two lengths, O(1) space: the array always has 26 places.',
-  traps: ['Counting the note and spending the magazine. The roles are not the same: the magazine may have letters left over.', 'Checking only that each letter of the note exists in the magazine. "aa" needs two copies of a.', 'Adding a length check like in Valid Anagram. Here the magazine may be longer.'],
+  traps: ['Swapping the roles: counting the note and spending with the magazine. Any extra magazine letter then finds an empty bucket and wrongly returns false.', 'Checking only that each letter of the note exists in the magazine. "aa" needs two copies of a.', 'Adding a length check like in Valid Anagram. Here the magazine may be longer.'],
   follow: 'It is Valid Anagram (242) with one change: the stock may have letters left at the end. With words in place of letters, use a Map from word to count.',
   fn: 'canConstruct',
   code: [

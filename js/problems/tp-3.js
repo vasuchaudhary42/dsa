@@ -49,7 +49,7 @@ DSA.problem({
         s(6, `Wrote ${a[w - 1]} at index ${w - 1}${w - 1 === r ? ', the place it was already in' : ''}. w moves to ${w}.`, [win(a, w, r, 'out')], [['r', r], ['w', w]]);
       } else s(4, `nums[${r}] = ${a[r]} equals nums[${w - 1}] = ${a[w - 1]}, the value kept last. It is a copy, so skip it.`, [win(a, w, r, 'out')], [['r', r], ['w', w]], ask);
     }
-    s(9, `Return w = ${w}. The first ${w} place${w === 1 ? '' : 's'} hold each value once: [${a.slice(0, w).join(', ')}].`, [win(a, w, n, 'out'), L('kept', a.slice(0, w))], [['w', w]], { end: true });
+    s(9, `Return w = ${w}. The first ${w === 1 ? 'place holds' : w + ' places hold'} each value once: [${a.slice(0, w).join(', ')}].`, [win(a, w, n, 'out'), L('kept', a.slice(0, w))], [['w', w]], { end: true });
     F.res = a.slice(0, w); return F;
   },
 });
@@ -94,7 +94,7 @@ DSA.problem({
         s(6, `Wrote ${a[w - 1]} at index ${w - 1}${w - 1 === r ? ', the place it was already in' : ''}. w moves to ${w}.`, [win(a, w, r, 'out')], [['val', val], ['r', r], ['w', w]]);
       } else s(4, `nums[${r}] = ${a[r]} is val. Skip it. w stays at ${w}, so a later value will overwrite a place like this.`, [win(a, w, r, 'out')], [['val', val], ['r', r], ['w', w]], ask);
     }
-    s(9, w ? `Return w = ${w}. The first ${w} place${w === 1 ? '' : 's'} hold the values that stay: [${a.slice(0, w).join(', ')}].` : `Return w = 0. No value other than ${val} was found.`, [win(a, w, n, 'out'), L('kept', a.slice(0, w))], [['w', w]], { end: true });
+    s(9, w ? `Return w = ${w}. The first ${w === 1 ? 'place holds the one value that stays' : w + ' places hold the values that stay'}: [${a.slice(0, w).join(', ')}].` : `Return w = 0. No value other than ${val} was found.`, [win(a, w, n, 'out'), L('kept', a.slice(0, w))], [['w', w]], { end: true });
     F.res = a.slice(0, w); return F;
   },
 });
@@ -130,7 +130,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [2, 0, 2, 1, 1, 0] }, { nums: [2, 0, 1] }, { nums: [1, 2, 0, 0, 2, 1, 0] }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 8), 0, 2) }),
-  tests: [[{ nums: [2, 0, 2, 1, 1, 0] }, [0, 0, 1, 1, 2, 2]], [{ nums: [2, 0, 1] }, [0, 1, 2]], [{ nums: [0] }, [0]], [{ nums: [2, 2, 1] }, [1, 2, 2]], [{ nums: [1, 0] }, [0, 1]]],
+  tests: [[{ nums: [2, 0, 2, 1, 1, 0] }, [0, 0, 1, 1, 2, 2]], [{ nums: [2, 0, 1] }, [0, 1, 2]], [{ nums: [0] }, [0]], [{ nums: [2, 2, 1] }, [1, 2, 2]], [{ nums: [1, 0] }, [0, 1]], [{ nums: [1, 1] }, [1, 1]], [{ nums: [2, 1, 2, 0] }, [0, 1, 2, 2]]],
   brute: d => { const c = [0, 0, 0]; d.nums.forEach(x => c[x]++); return [].concat(Array(c[0]).fill(0), Array(c[1]).fill(1), Array(c[2]).fill(2)); },
   run(d) {
     const a = d.nums.slice(), n = a.length, F = [], s = rec(F); let low = 0, mid = 0, high = n - 1;
@@ -200,7 +200,7 @@ DSA.problem({
         s(6, `Wrote ${a[w - 1]} at index ${w - 1}${w - 1 === r ? ', the place it was already in' : ''}. w moves to ${w}.`, [win(a, w, r, 'out')], [['r', r], ['w', w]]);
       } else s(4, `nums[${r}] = ${a[r]} equals nums[w − 2] = nums[${w - 2}] = ${a[w - 2]}. Two copies of ${a[r]} are already kept, so skip it.`, [win(a, w, r, 'out')], [['r', r], ['w', w]], ask);
     }
-    s(9, `Return w = ${w}. The first ${w} place${w === 1 ? '' : 's'} hold [${a.slice(0, w).join(', ')}].`, [win(a, w, n, 'out'), L('kept', a.slice(0, w))], [['w', w]], { end: true });
+    s(9, `Return w = ${w}. The first ${w === 1 ? 'place holds' : w + ' places hold'} [${a.slice(0, w).join(', ')}].`, [win(a, w, n, 'out'), L('kept', a.slice(0, w))], [['w', w]], { end: true });
     F.res = a.slice(0, w); return F;
   },
 });
@@ -245,7 +245,7 @@ DSA.problem({
         s(6, w - 1 === r ? `w and r are the same place, so the swap changes nothing. w moves to ${w}.` : `Swapped: ${v} is now at index ${w - 1} and a 0 is at index ${r}. w moves to ${w}.`, [win(a, w, r, 'r2')], [['r', r], ['w', w]]);
       } else s(4, `nums[${r}] is 0. Do nothing. w stays at ${w}, on the first zero of the block.`, [win(a, w, r, 'r2')], [['r', r], ['w', w]], ask);
     }
-    s(9, `Done: [${a.join(', ')}]. The ${w} non-zero value${w === 1 ? '' : 's'} kept ${w === 1 ? 'its place at the front' : 'their order'}, and ${n - w === 1 ? 'the zero is' : n - w ? 'the ' + (n - w) + ' zeroes are' : 'there were no zeroes'}${n - w ? ' at the end' : ''}.`, [win(a, w, n, 'r2')], [['w', w]], { end: true });
+    s(9, `Done: [${a.join(', ')}]. ${w === 0 ? 'Every value is 0, so nothing moved' : (w === 1 ? 'The one non-zero value is at the front' : 'The ' + w + ' non-zero values kept their order') + ', and ' + (n - w === 1 ? 'the zero is at the end' : n - w ? 'the ' + (n - w) + ' zeroes are at the end' : 'there were no zeroes')}.`, [win(a, w, n, 'r2')], [['w', w]], { end: true });
     F.res = a; return F;
   },
 });

@@ -47,7 +47,7 @@ DSA.problem({
   num: 90, anim: 'subdup',
   ask: 'Given an array that may contain equal numbers, return every different subset. Two subsets with the same values count as one, so [1, 2] must appear only once.',
   signals: ['The input has repeated values but the answer must not have repeated results.', 'It looks like Subsets with one extra rule about duplicates.'],
-  hints: ['With the input 1, 2, 2, why does the plain subsets code produce the subset 1, 2 twice?', 'It takes the first 2 in one branch and the second 2 in a sister branch. Both branches then build the same results. If equal values sit side by side, the repeat is easy to see.', 'Sort. Save the path at every call. In the loop from start, skip index i when i > start and a[i] equals a[i − 1].'],
+  hints: ['With the input 1, 2, 2, why does the plain subsets code produce the subset 1, 2 twice?', 'One loop takes the first 2 in one turn and the second 2 in the next turn. Both branches then build the same results. If equal values sit side by side, the repeat is easy to see.', 'Sort. Save the path at every call. In the loop from start, skip index i when i > start and a[i] equals a[i − 1].'],
   idea: 'Inside one loop, every index is a different choice for the same position of the subset. Two equal values at that position lead to the same subsets, so only the first copy is tried. A deeper call may still take the second copy, which gives subsets with two equal values.',
   steps: ['Sort the array so equal values are neighbours.', 'On every call, save a copy of the path. Each call is one subset.', 'Loop i from start to the end.', 'If i is past start and a[i] equals a[i − 1], skip it.', 'Otherwise add a[i], recurse with start = i + 1, and remove it.'],
   cx: 'O(n × 2ⁿ) time in the worst case, plus O(n log n) for the sort. O(n) extra space for the path and the stack.',
@@ -61,10 +61,10 @@ DSA.problem({
   ask: 'Given an array that may contain equal numbers, return every different ordering of it. Each ordering uses every array position once, and the same ordering must not appear twice.',
   signals: ['All orderings, but the input has repeated values.', 'The result must contain no duplicates, and a set of strings is seen as a weak answer.'],
   hints: ['With the input 1, 1, 2, how many times does the plain permutations code produce 1, 1, 2? Why?', 'It puts the first 1 in front in one branch and the second 1 in front in another. So at one place of the ordering, each value should be tried only once.', 'Sort, then keep a used flag per index. Skip an index if it is used. Also skip it if it equals the index before it and that index is not used.'],
-  idea: 'Equal values are forced into the path in their index order: a copy may go in only after the copy before it. So each ordering of values can be built in one way only. A free earlier copy means that copy already filled this place in an earlier turn of the loop.',
+  idea: 'Equal values are forced into the path in their index order: a copy may go in only after the copy before it. So each ordering of values can be built in one way only. A free earlier copy means this value was already tried at this place in an earlier turn of the loop.',
   steps: ['Sort the array so equal values are neighbours.', 'Keep a path and a used flag for each index.', 'If the path is full, save a copy and return.', 'Loop over all indexes. Skip a used index.', 'Skip index i if nums[i] equals nums[i − 1] and index i − 1 is not used.', 'Otherwise choose it, recurse, and undo the choice.'],
   cx: 'O(n × n!) time in the worst case, when all values differ. O(n) extra space for the path, the flags and the call stack.',
-  traps: ['Forgetting to sort. The check looks only at the neighbour, so equal values must be side by side.', 'Comparing values without looking at the used flag. Then the second copy is always skipped and no ordering with two equal values is built.', 'Reading nums[i − 1] when i is 0. Check i > 0 first.'],
+  traps: ['Forgetting to sort. The check looks only at the neighbour, so equal values must be side by side.', 'Comparing values without looking at the used flag. Then the second copy is always skipped, the path never gets full, and the result is empty.', 'Reading nums[i − 1] when i is 0. Check i > 0 first.'],
   follow: 'A second way counts each value in a map and loops over the different values, lowering the count on a choice. They may also ask how many results there are: n! divided by the factorial of each count.',
   fn: 'permuteUnique',
   code: [
@@ -75,7 +75,7 @@ DSA.problem({
     '    if (path.length === nums.length) { out.push([...path]); return; }',
     '    for (let i = 0; i < nums.length; i++) {',
     '      if (used[i]) continue;',
-    '      // the copy before it is free, so it already filled this place',
+    '      // the copy before it is free, so this value was already tried at this place',
     '      if (i > 0 && nums[i] === nums[i - 1] && !used[i - 1]) continue;',
     '      used[i] = true; path.push(nums[i]);     // choose',
     '      go();                                   // explore',
@@ -101,8 +101,8 @@ DSA.problem({
       for (let i = 0; i < n; i++) {
         if (used[i]) continue;
         const twin = i > 0 && a[i] === a[i - 1], skip = twin && !used[i - 1];
-        const ask = twin && asks++ < 4 ? { ask: { q: `Index ${i} holds ${a[i]}, the same value as index ${i - 1}. Index ${i - 1} is ${skip ? 'not in the path' : 'in the path'}. What happens?`, right: skip ? `Skip index ${i}` : `Choose index ${i}`, wrong: [skip ? `Choose index ${i}` : `Skip index ${i}`] } } : {};
-        if (skip) { s(9, `nums[${i}] = ${a[i]} equals nums[${i - 1}], and index ${i - 1} is free. That copy already filled position ${path.length} of the path, so skip this one.`, show(i), [['i', i], ['depth', path.length]], ask); continue; }
+        const ask = twin && asks++ < 4 ? { ask: { q: `Index ${i} holds ${a[i]}, the same value as index ${i - 1}. Index ${i - 1} is ${skip ? 'not in the path' : 'in the path'}. What happens?`, right: skip ? `Skip index ${i}` : `Choose index ${i}`, wrong: [skip ? `Choose index ${i}` : `Skip index ${i}`, 'Stop the whole loop'] } } : {};
+        if (skip) { s(9, `nums[${i}] = ${a[i]} equals nums[${i - 1}], and index ${i - 1} is free. So this loop already tried ${a[i]} at position ${path.length} of the path. Skip this copy.`, show(i), [['i', i], ['depth', path.length]], ask); continue; }
         used[i] = true; path.push(a[i]);
         s(10, `Choose nums[${i}] = ${a[i]} for position ${path.length - 1} of the path.${twin ? ` The copy at index ${i - 1} is already in the path, so this is not a repeat.` : ''}`, show(i), [['i', i], ['depth', path.length]], ask);
         go();
@@ -157,7 +157,7 @@ DSA.problem({
       if (path.length === k) { out.push([...path]); s(4, `The path has ${plural(k, 'number')}. Save a copy: ${fmt(path)}.`, show(0, start, 0), [['results', out.length]]); return; }
       const need = k - path.length, last = n - need + 1;
       const ask = asks++ < 3 ? { ask: { q: `The path is ${fmt(path)} and needs ${need} more. The numbers end at ${n}. What is the largest value worth trying next?`, right: String(last), wrong: [...new Set([n, last - 1, last + 1])].filter(x => x !== last).slice(0, 2).map(String) } } : {};
-      s(5, need === 1 ? `need = ${k} − ${path.length} = 1. Only one number is missing, so every number from ${start} to ${n} may be tried.` : `need = ${k} − ${path.length} = ${need}. The next number can be at most ${n} − ${need} + 1 = ${last}, so that ${plural(need - 1, 'larger number')} can still follow it.`, show(0, start, last), [['start', start], ['need', need]], ask);
+      s(5, need === 1 ? `need = ${k} − ${path.length} = 1. Only one number is missing, so ${start === n ? `${n}, the last number, may be tried` : `every number from ${start} to ${n} may be tried`}.` : `need = ${k} − ${path.length} = ${need}. The next number can be at most ${n} − ${need} + 1 = ${last}, so that ${plural(need - 1, 'larger number')} can still follow it.`, show(0, start, last), [['start', start], ['need', need]], ask);
       for (let i = start; i <= last; i++) {
         path.push(i);
         s(7, `Choose ${i}. The path is ${fmt(path)}.`, show(i, start, last), [['start', start], ['i', i], ['need', need]]);
@@ -209,7 +209,7 @@ DSA.problem({
   // Slow and independent: all 512 yes/no patterns over 1..9, keep those with k numbers and sum n.
   brute: d => pickSome([1, 2, 3, 4, 5, 6, 7, 8, 9], p => p.length === d.k && p.reduce((x, y) => x + y, 0) === d.n),
   run(d) {
-    const { k, n } = d, nums = [1, 2, 3, 4, 5, 6, 7, 8, 9], F = [], s = rec(F), out = [], path = []; let stopAsks = 0, takeAsks = 0, loud = 0;
+    const { k, n } = d, nums = [1, 2, 3, 4, 5, 6, 7, 8, 9], F = [], s = rec(F), out = [], path = []; let stopAsks = 0, takeAsks = 0;
     const show = (i, start, rem) => [A('numbers 1 to 9 (grey = not allowed here)', nums, { cls: x => (x + 1 === i ? 'on' : path.includes(x + 1) ? 'sel' : x + 1 < start || x + 1 > rem ? 'out' : ''), ptrs: i >= 1 && i <= 9 ? [{ n: 'i', i: i - 1, c: 'p1' }] : [] }), L('path', path), results(out)];
     s(2, `Find ${plural(k, 'number')} from 1 to 9 with sum ${n}. The path grows in rising order, and rem is the amount still missing.`, show(0, 0, 9), [['k', k], ['n', n]]);
     const go = (start, rem) => {
@@ -229,7 +229,7 @@ DSA.problem({
         s(11, `Back from the call. Remove ${i}. The path is ${fmt(path)} and rem is ${rem} again.`, show(i, start, rem), vars(i));
       }
       const ask = i <= 9 && stopAsks++ < 3 ? { ask: { q: `The path is ${fmt(path)} and rem is ${rem}. The next number is ${i}. What happens?`, right: 'Stop this loop', wrong: [`Choose ${i}`, `Skip ${i} and try ${i + 1}`] } } : {};
-      s(8, i > 9 ? 'There is no number after 9. This loop is finished.' : `${i} is bigger than rem = ${rem}. Every later number is bigger too, so stop this loop.`, show(i, start, rem), vars(i <= 9 ? i : 0), ask);
+      s(8, i > 9 ? 'There is no number after 9. This loop is finished.' : rem === 0 ? `rem is 0, but the path has only ${path.length} of ${k} numbers. ${i} is bigger than 0, so stop this loop. This path is a dead end.` : `${i} is bigger than rem = ${rem}. Every later number is bigger too, so stop this loop.`, show(i, start, rem), vars(i <= 9 ? i : 0), ask);
     };
     go(1, n);
     s(15, out.length ? `${plural(out.length, 'group')} of ${k} with sum ${n}: ${out.map(fmt).join(', ')}.` : `No group of ${k} different numbers from 1 to 9 adds up to ${n}.`, show(0, 0, 9), [['results', out.length]], { end: true });

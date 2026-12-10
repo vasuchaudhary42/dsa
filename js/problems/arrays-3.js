@@ -12,10 +12,10 @@ DSA.problem({
   num: 68,
   ask: 'Break a list of words into lines of exactly maxWidth characters. Put as many words on a line as fit. Spread the extra spaces between the words, with the left gaps getting more. The last line is left-justified.',
   signals: ['The answer is a list of strings that you build word by word.', 'There is no clever trick. The work is careful counting of letters, gaps and spaces.'],
-  hints: ['Split the job in two. First decide which words go on a line. Only then decide where the spaces go.', 'A line with some words needs at least one space in every gap. So count the letters and add the number of gaps to see if one more word fits.', 'Middle line: every gap gets spaces divided by gaps, rounded down, and the first spaces % gaps gaps get one more. Last line or a single word: single spaces, then padding on the right.'],
+  hints: ['Split the job in two. First decide which words go on a line. Only then decide where the spaces go.', 'A line with some words needs at least one space in every gap. So count the letters and add the number of gaps to see if one more word fits.', 'Middle line: divide the spaces by the gaps and round down. Every gap gets that many, and the remainder goes to the leftmost gaps, one each. Last line or single word: single spaces, then pad on the right.'],
   idea: 'Taking words while they fit gives every line as many words as possible, which is what the problem demands. After that, the number of spaces on the line is fixed. Dividing it by the number of gaps, with the remainder going to the left gaps, is the only even spread.',
-  steps: ['Start a line at word i. Move j forward while the letters plus one space per gap still fit in maxWidth.', 'The line holds words i to j − 1. Compute gaps = j − i − 1 and spaces = maxWidth − letters.', 'Last line or a single word: join with single spaces and pad on the right.', 'Any other line: each gap gets floor(spaces / gaps) spaces, and the first spaces % gaps gaps get one more.', 'Save the line and continue from i = j.'],
-  cx: 'O(total number of characters) time. O(maxWidth) extra space for the line being built, besides the answer.',
+  steps: ['Start a line at word i. Move j forward while the letters plus one space per gap still fit in maxWidth.', 'The line holds words i to j − 1. Compute gaps = j − i − 1 and spaces = maxWidth − letters.', 'Last line or a single word: join with single spaces and pad on the right.', 'Any other line: each gap gets floor(spaces / gaps) spaces. The remainder, spaces % gaps, goes to the leftmost gaps, one space each.', 'Save the line and continue from i = j.'],
+  cx: 'O(lines × maxWidth) time, which is the size of the answer. O(maxWidth) extra space for the line being built.',
   traps: ['Dividing by zero: a line with one word has no gaps. Handle it together with the last line.', 'Forgetting the minimum spaces in the fit test. Three words need their letters plus two spaces.', 'Giving the extra spaces to the right gaps. The problem wants them on the left.', 'Spreading the spaces on the last line. The last line is always left-justified, even when it has many words.'],
   follow: 'They may ask for centred or right-justified text. The packing loop stays the same; only the part that places the spaces changes.',
   fn: 'fullJustify',
@@ -55,6 +55,8 @@ DSA.problem({
     [{ words: ['What', 'must', 'be', 'acknowledgment', 'shall', 'be'], maxWidth: 16 }, ['What   must   be', 'acknowledgment  ', 'shall be        ']],
     [{ words: ['a'], maxWidth: 1 }, ['a']],
     [{ words: ['a', 'b', 'c'], maxWidth: 1 }, ['a', 'b', 'c']],
+    [{ words: ['a', 'b', 'c', 'd', 'e'], maxWidth: 6 }, ['a  b c', 'd e   ']],
+    [{ words: ['ab', 'cd', 'ef'], maxWidth: 5 }, ['ab cd', 'ef   ']],
     [{ words: ['Science', 'is', 'what', 'we', 'understand', 'well', 'enough', 'to', 'explain', 'to', 'a', 'computer.', 'Art', 'is', 'everything', 'else', 'we', 'do'], maxWidth: 20 }, ['Science  is  what we', 'understand      well', 'enough to explain to', 'a  computer.  Art is', 'everything  else  we', 'do                  ']],
   ],
   // Independent: test the fit by really joining the words, and hand out the spare spaces one at a time, left to right.
@@ -76,13 +78,13 @@ DSA.problem({
     const linePanel = () => { const t = line === null ? '' : line, c = chars(t); while (c.length < W) c.push(''); return A(`line being built (width ${W})`, c, { cls: x => (x >= t.length ? '' : t[x] === ' ' ? 'r2' : 'sel') }); };
     const show = () => [A('words', w, { cls: x => (x < i ? 'pre' : x < j ? 'sel' : ''), ptrs: [{ n: 'i', i, c: 'p1' }].concat(j < n && j !== i ? [{ n: 'j', i: j, c: 'p2' }] : []).filter(p => p.i < n) }), linePanel(), L('out', out.map(quote))];
     const vars = more => [['i', i], ['j', j], ['len', len]].concat(more || []);
-    s(3, `Each round of the loop builds one line of exactly ${W} characters. Start at word 0.`, show(), [['i', i], ['maxWidth', W]]);
+    s(3, `Each round of the loop builds one line of exactly ${plural(W, 'character')}. Start at word 0.`, show(), [['i', i], ['maxWidth', W]]);
     while (i < n) {
       j = i; len = 0;
       s(5, `A new line starts at word ${i}, ${quote(w[i])}. len counts only the letters taken so far.`, show(), vars());
       while (j < n && len + w[j].length + (j - i) <= W) {
         const first = j === i, need = len + w[j].length + (j - i);
-        const ask = !first && asks < 3 ? { ask: { q: `The line has ${plural(len, 'letter')}. ${quote(w[j])} adds ${w[j].length}, and ${plural(j - i, 'gap')} need${j - i === 1 ? 's' : ''} ${plural(j - i, 'space')}. maxWidth is ${W}. Does it fit?`, right: `Yes: ${need} fits in ${W}`, wrong: [`No: ${need} is too much`] } } : {};
+        const ask = !first && asks < 1 ? { ask: { q: `The line has ${plural(len, 'letter')}. ${quote(w[j])} adds ${w[j].length}, and ${plural(j - i, 'gap')} need${j - i === 1 ? 's' : ''} ${plural(j - i, 'space')}. maxWidth is ${W}. Does it fit?`, right: `Yes: ${need} fits in ${W}`, wrong: [`No: ${need} is too much`] } } : {};
         if (ask.ask) asks++;
         len += w[j].length; j++;
         s(8, first ? `${quote(w[j - 1])} is the first word of the line. One word always fits. len = ${len}.` : `${quote(w[j - 1])} fits: ${len} letters + ${plural(j - i - 1, 'space')} = ${need}, which is at most ${W}. len = ${len}.`, show(), vars(), ask);
@@ -91,8 +93,8 @@ DSA.problem({
         const need = len + w[j].length + (j - i);
         const ask = asks < 3 ? { ask: { q: `The line has ${plural(len, 'letter')}. ${quote(w[j])} adds ${w[j].length}, and ${plural(j - i, 'gap')} need${j - i === 1 ? 's' : ''} ${plural(j - i, 'space')}. maxWidth is ${W}. Does it fit?`, right: `No: ${need} is too much`, wrong: [`Yes: ${need} fits in ${W}`] } } : {};
         if (ask.ask) asks++;
-        s(6, `${quote(w[j])} does not fit: ${len} + ${w[j].length} letters + ${plural(j - i, 'space')} = ${need}, more than ${W}. The line holds words ${i} to ${j - 1}.`, show(), vars(), ask);
-      } else s(6, `j reached the end of the list. The line holds words ${i} to ${j - 1}, and it is the last line.`, show(), vars());
+        s(6, `${quote(w[j])} does not fit: ${len} + ${w[j].length} letters + ${plural(j - i, 'space')} = ${need}, more than ${W}. The line holds ${j - i === 1 ? `word ${i} only` : `words ${i} to ${j - 1}`}.`, show(), vars(), ask);
+      } else s(6, `j reached the end of the list. The line holds ${j - i === 1 ? `word ${i} only` : `words ${i} to ${j - 1}`}, and it is the last line.`, show(), vars());
       const gaps = j - i - 1, spaces = W - len;
       s(10, `${plural(j - i, 'word')} ${j - i === 1 ? 'makes' : 'make'} ${plural(gaps, 'gap')}. The line needs ${W} − ${len} = ${plural(spaces, 'space')} in total.`, show(), vars([['gaps', gaps], ['spaces', spaces]]));
       line = w[i];
@@ -116,7 +118,7 @@ DSA.problem({
       const done = line; i = j; line = null;
       s(23, `${quote(done)} is exactly ${W} long and goes into out. ${j < n ? `The next line starts at word ${j}.` : 'No words are left.'}`, show(), [['i', i]]);
     }
-    s(25, `All words are placed. Return ${plural(out.length, 'line')}, each ${W} characters wide.`, [A('words', w, { cls: () => 'pre' }), L('out', out.map(quote))], [], { end: true });
+    s(25, `All words are placed. Return ${plural(out.length, 'line')}, each ${plural(W, 'character')} wide.`, [A('words', w, { cls: () => 'pre' }), L('out', out.map(quote))], [], { end: true });
     F.res = out; return F;
   },
 });
@@ -154,7 +156,7 @@ DSA.problem({
     '}',
   ],
   // The answer is the round trip: decode(encode(strs)) must give the same list back.
-  call: (C, d) => { const c = new C(); return c.decode(c.encode(d.strs)); },
+  call: (C, d) => new C().decode(new C().encode(d.strs)),      // two objects: nothing is remembered between the calls
   presets: [{ strs: ['code', 'a#b', '', '12'] }, { strs: ['hello#world!', '#'] }, { strs: ['', ''] }],
   gen: () => { const pool = ['a', 'b', 'c', '#', '1', '0', '2', ' ']; return { strs: Array.from({ length: Math.floor(Math.random() * 4) }, () => Array.from({ length: Math.floor(Math.random() * 4) }, () => pick(pool)).join('')) }; },
   tests: [
@@ -189,7 +191,7 @@ DSA.problem({
       out.push(piece);
       s(14, len ? `Take s[${j + 1}..${j + len}] = ${quote(piece)}.${piece.includes('#') ? ' The "#" inside it is plain text here. It was jumped over, not read as a mark.' : ''}` : 'len is 0, so the next string is empty. Nothing is taken after the "#".', show(2), [['i', i], ['j', j], ['len', len]]);
       const next = j + 1 + len;
-      const ask = asks < 3 ? { ask: { q: `The "#" is at index ${j} and len is ${len}. At which index does the next length start?`, right: String(next), wrong: others(next, [j + 1, j + len, next + 1], String(next + 2)) } } : {};
+      const ask = asks < 3 ? { ask: { q: `The "#" is at index ${j} and len is ${len}. What is the new value of i?`, right: String(next), wrong: others(next, [j + 1, j + len, next + 1], String(next + 2)) } } : {};
       asks++; i = next;
       s(15, `i = ${j} + 1 + ${len} = ${i}. ${i < str.length ? 'The next length starts there.' : 'That is the end of s, so the loop stops.'}`, show(0), [['i', i]], ask);
     }
@@ -240,8 +242,9 @@ DSA.problem({
     s(6, `The table goes from the largest value to the smallest, and holds the six pairs such as CM = 900. Start with an empty answer and num = ${num}.`, show(-1), vars());
     for (let t = 0; t < table.length; t++) {
       const [value, symbol] = table[t], fits = num >= value;
-      const ask = asks < 6 ? { ask: { q: `num is ${num}. The next table entry is ${value} (${symbol}). What happens?`, right: fits ? `Write ${symbol} and subtract ${value}` : `Skip ${symbol}: ${value} does not fit`, wrong: [fits ? `Skip ${symbol}: ${value} does not fit` : `Write ${symbol} and subtract ${value}`] } } : {};
-      asks++;
+      const near = fits || (t + 1 < table.length && num >= table[t + 1][0]);      // ask where the choice is close
+      const ask = near && asks < 6 ? { ask: { q: `num is ${num}. The next table entry is ${value} (${symbol}). What happens?`, right: fits ? `Write ${symbol} and subtract ${value}` : `Skip ${symbol}: ${value} does not fit`, wrong: [fits ? `Skip ${symbol}: ${value} does not fit` : `Write ${symbol} and subtract ${value}`] } } : {};
+      if (ask.ask) asks++;
       if (!fits) { s(8, `${num} is below ${value}, so ${symbol} is not used. Go to the next entry.`, show(t), vars(), ask); continue; }
       let round = 0;
       while (num >= value) {
@@ -277,7 +280,7 @@ DSA.problem({
   call: (f, d) => f(d.str1, d.str2),
   presets: [{ str1: 'ABABAB', str2: 'ABAB' }, { str1: 'ABCABC', str2: 'ABC' }, { str1: 'LEET', str2: 'CODE' }],
   gen: () => { if (Math.random() < 0.7) { const base = pick(['A', 'AB', 'ABC', 'BA', 'AAB', 'ABA']); return { str1: base.repeat(1 + Math.floor(Math.random() * 3)), str2: base.repeat(1 + Math.floor(Math.random() * 3)) }; } const str = () => Array.from({ length: 1 + Math.floor(Math.random() * 5) }, () => pick(['A', 'B'])).join(''); return { str1: str(), str2: str() }; },
-  tests: [[{ str1: 'ABCABC', str2: 'ABC' }, 'ABC'], [{ str1: 'ABABAB', str2: 'ABAB' }, 'AB'], [{ str1: 'LEET', str2: 'CODE' }, ''], [{ str1: 'A', str2: 'A' }, 'A'], [{ str1: 'AA', str2: 'A' }, 'A'], [{ str1: 'ABAB', str2: 'ABA' }, ''], [{ str1: 'AAAAAA', str2: 'AAAA' }, 'AA']],
+  tests: [[{ str1: 'ABCABC', str2: 'ABC' }, 'ABC'], [{ str1: 'ABABAB', str2: 'ABAB' }, 'AB'], [{ str1: 'LEET', str2: 'CODE' }, ''], [{ str1: 'A', str2: 'A' }, 'A'], [{ str1: 'AA', str2: 'A' }, 'A'], [{ str1: 'ABAB', str2: 'ABA' }, ''], [{ str1: 'AAAAAA', str2: 'AAAA' }, 'AA'], [{ str1: 'AB', str2: 'BA' }, ''], [{ str1: 'ABCDEF', str2: 'ABC' }, ''], [{ str1: 'A', str2: 'B' }, '']],
   // Independent: try every prefix of str1, longest first, and rebuild both strings from it.
   brute: d => { for (let k = Math.min(d.str1.length, d.str2.length); k >= 1; k--) { const t = d.str1.slice(0, k); if (d.str1.length % k === 0 && d.str2.length % k === 0 && t.repeat(d.str1.length / k) === d.str1 && t.repeat(d.str2.length / k) === d.str2) return t; } return ''; },
   run(d) {

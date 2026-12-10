@@ -52,7 +52,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.target),
   presets: [{ nums: [-1, 0, 3, 5, 9, 12], target: 9 }, { nums: [-1, 0, 3, 5, 9, 12], target: 2 }, { nums: [2, 4, 6, 8, 10, 12, 14], target: 20 }],
   gen: () => { const set = [...new Set(R(1 + Math.floor(Math.random() * 9), 1, 20))].sort((p, q) => p - q); return { nums: set, target: Math.random() < 0.6 ? pick(set) : R(1, 0, 22)[0] }; },
-  tests: [[{ nums: [-1, 0, 3, 5, 9, 12], target: 9 }, 4], [{ nums: [-1, 0, 3, 5, 9, 12], target: 2 }, -1], [{ nums: [5], target: 5 }, 0], [{ nums: [5], target: -5 }, -1], [{ nums: [1, 3], target: 4 }, -1], [{ nums: [1, 3], target: 1 }, 0]],
+  tests: [[{ nums: [-1, 0, 3, 5, 9, 12], target: 9 }, 4], [{ nums: [-1, 0, 3, 5, 9, 12], target: 2 }, -1], [{ nums: [5], target: 5 }, 0], [{ nums: [5], target: -5 }, -1], [{ nums: [1, 3], target: 4 }, -1], [{ nums: [1, 3], target: 1 }, 0], [{ nums: [1, 3], target: 3 }, 1], [{ nums: [1, 3], target: 0 }, -1], [{ nums: [1, 3], target: 2 }, -1]],
   brute: d => d.nums.indexOf(d.target),
   run(d) {
     const a = d.nums, t = d.target, F = [], s = rec(F); let lo = 0, hi = a.length;
@@ -102,7 +102,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.target),
   presets: [{ nums: [5, 7, 7, 8, 8, 8, 10], target: 8 }, { nums: [5, 7, 7, 8, 8, 10], target: 6 }, { nums: [2, 2, 2, 2], target: 2 }],
   gen: () => { const nums = R(Math.floor(Math.random() * 9), 1, 6).sort((p, q) => p - q); return { nums, target: R(1, 0, 7)[0] }; },
-  tests: [[{ nums: [5, 7, 7, 8, 8, 10], target: 8 }, [3, 4]], [{ nums: [5, 7, 7, 8, 8, 10], target: 6 }, [-1, -1]], [{ nums: [], target: 0 }, [-1, -1]], [{ nums: [1], target: 1 }, [0, 0]], [{ nums: [2, 2], target: 3 }, [-1, -1]], [{ nums: [1, 2, 2, 2], target: 2 }, [1, 3]]],
+  tests: [[{ nums: [5, 7, 7, 8, 8, 10], target: 8 }, [3, 4]], [{ nums: [5, 7, 7, 8, 8, 10], target: 6 }, [-1, -1]], [{ nums: [], target: 0 }, [-1, -1]], [{ nums: [1], target: 1 }, [0, 0]], [{ nums: [2, 2], target: 3 }, [-1, -1]], [{ nums: [1, 2, 2, 2], target: 2 }, [1, 3]], [{ nums: [2, 2, 2, 2], target: 2 }, [0, 3]], [{ nums: [1, 3, 5], target: 9 }, [-1, -1]], [{ nums: [1, 3, 5], target: 0 }, [-1, -1]]],
   brute: d => [d.nums.indexOf(d.target), d.nums.lastIndexOf(d.target)],
   run(d) {
     const a = d.nums, t = d.target, n = a.length, F = [], s = rec(F), known = [];
@@ -128,7 +128,7 @@ DSA.problem({
       s(12, `${first === n ? 'Index ' + first + ' is past the end' : 'nums[' + first + '] is ' + a[first] + ', not ' + t}. The target is not in the array, so return [−1, −1].`, done(i => (i === first ? 'bad' : 'out')), [['answer', '[-1, -1]']], { end: true });
       F.res = [-1, -1]; return F;
     }
-    s(12, `nums[${first}] is ${t}, so the target exists and its first copy is at index ${first}.`, done(i => (i === first ? 'hit' : i < first ? 'out' : '')), known.slice(), { ask: { q: `The first copy of ${t} is at index ${first}. How do we find the last copy with the same helper?`, right: `Search the first value ≥ ${t + 1}, then step back by 1`, wrong: [`Search the first value ≥ ${t - 1}, then step forward by 1`, `Walk right from index ${first} one by one`] } });
+    s(12, `nums[${first}] is ${t}, so the target exists and its first copy is at index ${first}.`, done(i => (i === first ? 'hit' : i < first ? 'out' : '')), known.slice(), { ask: { q: `The first copy of ${t} is at index ${first}. How do we find the last copy with the same helper?`, right: `Search the first value ≥ ${t + 1}, then step back by 1`, wrong: [`Search the first value ≥ ${t - 1}, then step forward by 1`, `Search the first value ≥ ${t} again, then add 1`] } });
     const after = lowerBound(t + 1, `Second search: x = ${t + 1}. The first value that is at least ${t + 1} comes right after the last ${t}.`), last = after - 1;
     known.push(['last', last]);
     s(13, `lo and hi meet at ${after}${after === n ? ', past the end' : ''}. The last ${t} is one place before that: last = ${after} − 1 = ${last}.`, done(i => (i === after ? 'on' : i >= first && i <= last ? 'hit' : 'out')), known.slice());
@@ -190,7 +190,7 @@ DSA.problem({
   steps: ['Number the cells 0 to rows × cols − 1 in reading order.', 'Cell i is at row floor(i / cols), column i % cols.', 'Set lo = 0 and hi = rows × cols. Find the first cell with a value ≥ target.', 'Return true only if lo is inside the matrix and that cell equals the target.'],
   cx: 'O(log(rows × cols)) time, O(1) space.',
   traps: ['Dividing by the number of rows instead of the number of columns when turning i into a row.', 'Reading cell lo when lo equals rows × cols. That row does not exist, so check the range first.', 'Copying the matrix into one array first. That costs O(rows × cols) and loses the point of the search.'],
-  follow: 'A second way does two searches: first find the row, then search inside it. In 240, only rows and columns are sorted, so this trick fails; start at the top right corner and walk.',
+  follow: 'A second way does two searches: first find the row, then search inside it. In 240, each row and each column is sorted, but a row does not continue the row above. This trick fails there; start at the top right corner and walk.',
   fn: 'searchMatrix',
   code: [
     'function searchMatrix(matrix, target) {',
@@ -208,7 +208,7 @@ DSA.problem({
   call: (f, d) => f(d.matrix, d.target),
   presets: [{ matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 16 }, { matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 13 }, { matrix: [[2, 4], [6, 8], [10, 12]], target: 15 }],
   gen: () => { const r = 1 + Math.floor(Math.random() * 3), c = 1 + Math.floor(Math.random() * 4), flat = []; let v = 0; for (let i = 0; i < r * c; i++) { v += 1 + Math.floor(Math.random() * 3); flat.push(v); } return { matrix: Array.from({ length: r }, (_, i) => flat.slice(i * c, i * c + c)), target: Math.random() < 0.5 ? pick(flat) : Math.floor(Math.random() * (v + 3)) }; },
-  tests: [[{ matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 3 }, true], [{ matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 13 }, false], [{ matrix: [[1]], target: 1 }, true], [{ matrix: [[1]], target: 2 }, false], [{ matrix: [[1, 3]], target: 0 }, false], [{ matrix: [[1], [3], [5]], target: 5 }, true]],
+  tests: [[{ matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 3 }, true], [{ matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 13 }, false], [{ matrix: [[1]], target: 1 }, true], [{ matrix: [[1]], target: 2 }, false], [{ matrix: [[1, 3]], target: 0 }, false], [{ matrix: [[1], [3], [5]], target: 5 }, true], [{ matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 60 }, true], [{ matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 61 }, false], [{ matrix: [[1, 3], [5, 7]], target: 5 }, true]],
   brute: d => d.matrix.some(r => r.includes(d.target)),
   run(d) {
     const m = d.matrix, t = d.target, rows = m.length, cols = m[0].length, total = rows * cols, flat = [].concat(...m), F = [], s = rec(F); let lo = 0, hi = total;
@@ -257,7 +257,7 @@ DSA.problem({
   call: (f, d) => f(d.n, num => (num > d.pick ? -1 : num < d.pick ? 1 : 0)),
   presets: [{ n: 10, pick: 6 }, { n: 16, pick: 1 }, { n: 7, pick: 7 }],
   gen: () => { const n = 1 + Math.floor(Math.random() * 16); return { n, pick: 1 + Math.floor(Math.random() * n) }; },
-  tests: [[{ n: 10, pick: 6 }, 6], [{ n: 1, pick: 1 }, 1], [{ n: 2, pick: 1 }, 1], [{ n: 2, pick: 2 }, 2], [{ n: 1000000, pick: 999999 }, 999999]],
+  tests: [[{ n: 10, pick: 6 }, 6], [{ n: 1, pick: 1 }, 1], [{ n: 2, pick: 1 }, 1], [{ n: 2, pick: 2 }, 2], [{ n: 1000000, pick: 999999 }, 999999], [{ n: 2147483647, pick: 3 }, 3]],
   // Slow and independent: ask about 1, 2, 3, … until the reply is "equal".
   brute: d => { const guess = num => (num > d.pick ? -1 : num < d.pick ? 1 : 0); let num = 1; while (guess(num) !== 0) num++; return num; },
   run(d) {
@@ -357,7 +357,8 @@ DSA.problem({
       s(17, lo === 0 ? `lo is 0: ${list.length ? `even the oldest entry, saved at ${times[0]}, is later than ${x}` : 'there is no entry at all'}. Return the empty string.` : `lo = ${lo}${lo === list.length ? ', past the end: no entry is too new' : ` is the first entry that is too new`}. The entry before it, at index ${lo - 1}, was saved at ${times[lo - 1]}. Return "${out}".`, [A(`timestamps of "${key}"`, times.concat(['end']), { cls, ptrs: [{ n: 'lo', i: lo, c: 'p1' }] }), values(key, cls)].concat(tail(key)), [opVar, ['returns', quote(out)]], ask);
     });
     const lastF = F[F.length - 1]; lastF.end = true;
-    if (d.ops.length && lastF.note.length < 230) lastF.note += ' That was the last call.';
+    const all = ` That was the last call. All results: [${res.map(quote).join(', ')}].`;
+    if (d.ops.length) lastF.note += lastF.note.length + all.length <= 260 ? all : ' That was the last call.';
     F.res = res; return F;
   },
 });

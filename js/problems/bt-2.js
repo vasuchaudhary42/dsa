@@ -26,8 +26,8 @@ DSA.problem({
   hints: ['Building all strings and testing each one wastes time. Can you avoid ever writing a wrong bracket?', 'Count the opening and closing brackets used so far. These two numbers decide what may come next.', 'Add an opening bracket while fewer than n are used. Add a closing bracket while fewer are closed than opened. Save the string at length 2n.'],
   idea: 'A string is valid when no prefix closes more than it opens, and the totals are n each. The two rules keep every prefix valid, so every full string is valid. Every valid string is reached, because each of its prefixes passes both rules.',
   steps: ['Keep the path and two counts: open and close.', 'If the path has 2n characters, save it.', 'If open < n: add "(", recurse with open + 1, remove it.', 'If close < open: add ")", recurse with close + 1, remove it.'],
-  cx: 'O(4ⁿ / √n) strings, each of length 2n. O(n) space for the recursion, besides the answer.',
-  traps: ['Checking close < n in place of close < open. That allows ")(" , which is not valid.', 'Using else between the two rules. Both brackets are often allowed, and both branches must be tried.', 'Forgetting to remove the bracket after the call returns, so the path keeps growing.'],
+  cx: 'O(4ⁿ / √n) time: there are about 4ⁿ / (n√n) answers, and each has length 2n. O(n) space for the recursion, besides the answer.',
+  traps: ['Checking close < n in place of close < open. That allows ")(", which is not valid.', 'Using else between the two rules. Both brackets are often allowed, and both branches must be tried.', 'Forgetting to remove the bracket after the call returns, so the path keeps growing.'],
   follow: 'How many answers are there? The Catalan numbers: 1, 2, 5, 14, 42. They may also ask for a version that passes a new string down, which needs no removal step.',
   fn: 'generateParenthesis',
   code: [
@@ -246,7 +246,7 @@ DSA.problem({
       s(7, `Cell (${r}, ${c}) holds "${w[k]}", which is word[${k}]. Write "#" there so this path cannot use it again.`, show(r, c, k + 1, 'on'), vars, ask);
       const found = dfs(r + 1, c, k + 1) || dfs(r - 1, c, k + 1) || dfs(r, c + 1, k + 1) || dfs(r, c - 1, k + 1);
       b[r][c] = w[k]; path.pop();
-      s(10, found ? `The rest of the word was found. Write "${w[k]}" back into (${r}, ${c}) and pass true up.` : `No neighbour of (${r}, ${c}) can give "${w[k + 1]}". Write "${w[k]}" back, so other paths may use this cell.`, show(r, c, found ? w.length : k, found ? 'hit' : 'r2'), vars.concat([['found', found]]));
+      s(10, found ? `The rest of the word was found. Write "${w[k]}" back into (${r}, ${c}) and pass true up.` : `No neighbour of (${r}, ${c}) leads to the rest of the word, "${w.slice(k + 1)}". Write "${w[k]}" back, so other paths may use this cell.`, show(r, c, found ? w.length : k, found ? 'hit' : 'r2'), vars.concat([['found', found]]));
       return found;
     };
     for (let r = 0; r < rows && !res; r++) for (let c = 0; c < cols && !res; c++) if (dfs(r, c, 0)) { res = true; s(15, `The search from start cell (${r}, ${c}) returned true. "${w}" is on the board.`, show(-1, -1, w.length), [['r', r], ['c', c]], { end: true }); }
@@ -289,7 +289,7 @@ DSA.problem({
   call: (f, d) => f(d.s),
   presets: [{ s: 'aab' }, { s: 'abba' }, { s: 'level' }],
   gen: () => ({ s: Array.from({ length: 1 + Math.floor(Math.random() * 6) }, () => pick(Math.random() < 0.7 ? ['a', 'b'] : ['a', 'b', 'c'])).join('') }),
-  tests: [[{ s: 'a' }, [['a']]], [{ s: 'aab' }, [['a', 'a', 'b'], ['aa', 'b']]], [{ s: 'ab' }, [['a', 'b']]], [{ s: 'aba' }, [['a', 'b', 'a'], ['aba']]], [{ s: 'aaa' }, [['a', 'a', 'a'], ['a', 'aa'], ['aa', 'a'], ['aaa']]]],
+  tests: [[{ s: 'a' }, [['a']]], [{ s: 'aab' }, [['a', 'a', 'b'], ['aa', 'b']]], [{ s: 'ab' }, [['a', 'b']]], [{ s: 'aba' }, [['a', 'b', 'a'], ['aba']]], [{ s: 'aaa' }, [['a', 'a', 'a'], ['a', 'aa'], ['aa', 'a'], ['aaa']]], [{ s: 'abc' }, [['a', 'b', 'c']]]],
   same: DSA.same.unordered,
   // Slow and independent: each of the n − 1 gaps is cut or not cut (one bit each); keep a split if every piece equals its reverse.
   brute: d => { const str = d.s, n = str.length, out = []; for (let m = (1 << (n - 1)) - 1; m >= 0; m--) { const pieces = []; let cur = ''; for (let i = 0; i < n; i++) { cur += str[i]; if (i === n - 1 || (m >> (n - 2 - i)) & 1) { pieces.push(cur); cur = ''; } } if (pieces.every(p => p === p.split('').reverse().join(''))) out.push(pieces); } return out; },
@@ -309,7 +309,7 @@ DSA.problem({
         s(11, `"${piece}" (s[${start}..${end}]) reads the same both ways. Add it as piece ${parts.length} and cut the rest from index ${end + 1}.`, show(start, end, 'on'), vars, ask);
         cut(end + 1);
         parts.pop();
-        s(13, `Back at start = ${start}. Remove "${piece}". ${end + 1 < n ? `Next, try the longer piece s[${start}..${end + 1}].` : `No longer piece can start at index ${start}.`}`, show(start, end, 'r2'), vars);
+        s(13, `Back at start = ${start}. Remove "${piece}". ${end + 1 < n ? `Next, try the longer piece s[${start}..${end + 1}].` : `Index ${end} is the last one, so start = ${start} has no further end to try.`}`, show(start, end, 'r2'), vars);
       }
     };
     cut(0);
@@ -350,7 +350,7 @@ DSA.problem({
   call: (f, d) => f(d.digits),
   presets: [{ digits: '23' }, { digits: '79' }, { digits: '5' }],
   gen: () => ({ digits: Array.from({ length: Math.random() < 0.05 ? 0 : 1 + Math.floor(Math.random() * 3) }, () => pick(['2', '3', '4', '5', '6', '7', '8', '9'])).join('') }),
-  tests: [[{ digits: '' }, []], [{ digits: '2' }, ['a', 'b', 'c']], [{ digits: '23' }, ['ad', 'ae', 'af', 'bd', 'be', 'bf', 'cd', 'ce', 'cf']], [{ digits: '9' }, ['w', 'x', 'y', 'z']]],
+  tests: [[{ digits: '' }, []], [{ digits: '2' }, ['a', 'b', 'c']], [{ digits: '23' }, ['ad', 'ae', 'af', 'bd', 'be', 'bf', 'cd', 'ce', 'cf']], [{ digits: '9' }, ['w', 'x', 'y', 'z']], [{ digits: '72' }, ['pa', 'pb', 'pc', 'qa', 'qb', 'qc', 'ra', 'rb', 'rc', 'sa', 'sb', 'sc']]],
   same: DSA.same.unordered,
   // Slow and independent: no recursion. Grow the whole list one digit at a time.
   brute: d => (d.digits ? d.digits.split('').reduce((list, dg) => list.flatMap(pre => KEYS[dg].split('').map(ch => pre + ch)), ['']) : []),

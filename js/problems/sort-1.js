@@ -10,8 +10,8 @@ DSA.problem({
   ask: 'Each number is how many times one paper was cited. Find the largest h such that at least h papers have h or more citations each.',
   signals: ['The answer depends on how many values are at least some size, not on their positions.', 'The order of the input does not matter, so you are free to sort it.'],
   hints: ['The order of the papers does not matter. Which order would make "how many papers have at least this many citations" easy to read?', 'Sort from most cited to least cited. Then the paper at place k, counting from 1, tells you something about the first k papers.', 'After that sort, walk from the left. While the paper at place h + 1 has at least h + 1 citations, add 1 to h. Stop at the first paper that fails.'],
-  idea: 'After sorting from most cited to least, the first k papers are the k best ones. If the paper at place k has at least k citations, all k of them do. The values only fall while k grows, so the test fails once and never passes again.',
-  steps: ['Sort the citations from largest to smallest.', 'Start with h = 0.', 'While the value at index h is at least h + 1, add 1 to h.', 'Return h.'],
+  idea: 'After sorting from most cited to least, the first k papers are the k best ones. If the paper at place k has at least k citations, all k of them do. The values never rise while k grows, so once the test fails it never passes again.',
+  steps: ['Sort the citations from largest to smallest.', 'Start with h = 0.', 'While index h is inside the array and its value is at least h + 1, add 1 to h.', 'Return h.'],
   cx: 'O(n log n) time for the sort. O(1) extra space besides the sort.',
   traps: ['Comparing with h instead of h + 1. Index h is paper number h + 1, so it needs h + 1 citations.', 'Calling sort with no comparator. JavaScript then sorts numbers as text, and 10 comes before 9.', 'Returning a citation count. The answer is a number of papers.'],
   follow: 'They ask for O(n): count papers per citation number, with every count above n placed in bucket n. Then walk from n down and add the counts. If the input is already sorted (275), use binary search.',
@@ -24,7 +24,7 @@ DSA.problem({
   idea: 'For two neighbours, the better order is the one whose joined text is larger. This rule is consistent: if a goes before b and b goes before c, then a goes before c. So sorting with it gives an order in which no swap of neighbours can help.',
   steps: ['Turn every number into a string.', 'Sort with a comparator: a goes first when a + b is larger than b + a.', 'Join the strings.', 'If the first character is 0, all numbers were 0, so return "0".'],
   cx: 'O(n log n) comparisons, and each comparison joins two short strings.',
-  traps: ['Sorting by numeric value or by plain text order. Both put 30 before 3, or 3 before 34, in some case.', 'Returning "00" when the input is all zeroes. The answer must be "0".', 'A comparator that returns only true or false. sort needs a negative number, zero or a positive number.'],
+  traps: ['Sorting by numeric value or by plain text order, largest first. Both put 30 before 3, but 330 is larger than 303.', 'Returning "00" when the input is all zeroes. The answer must be "0".', 'A comparator that returns only true or false. sort needs a negative number, zero or a positive number.'],
   follow: 'They ask why the comparator is safe. The short answer: it is transitive, so the sort cannot be confused. Both joined strings have the same length, so comparing them as text is the same as comparing them as numbers.',
 });
 DSA.problem({
@@ -78,7 +78,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [3, 6, 9, 1] }, { nums: [1, 20, 3, 18, 7] }, { nums: [5, 5, 5] }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 7), 1, pick([4, 9, 15, 30])) }),
-  tests: [[{ nums: [3, 6, 9, 1] }, 3], [{ nums: [10] }, 0], [{ nums: [1, 10000000] }, 9999999], [{ nums: [5, 5, 5] }, 0], [{ nums: [1, 1, 1, 5] }, 4], [{ nums: [1, 3, 100] }, 97], [{ nums: [0, 2, 4, 6] }, 2]],
+  tests: [[{ nums: [3, 6, 9, 1] }, 3], [{ nums: [10] }, 0], [{ nums: [1, 10000000] }, 9999999], [{ nums: [5, 5, 5] }, 0], [{ nums: [1, 1, 1, 5] }, 4], [{ nums: [1, 3, 100] }, 97], [{ nums: [0, 2, 4, 6] }, 2], [{ nums: [7, 2] }, 5], [{ nums: [] }, 0], [{ nums: [1, 2, 3, 4, 5, 6, 8] }, 2], [{ nums: [100, 3, 2, 1] }, 97]],
   brute: d => { const a = d.nums.slice().sort((x, y) => x - y); let best = 0; for (let i = 1; i < a.length; i++) if (a[i] - a[i - 1] > best) best = a[i] - a[i - 1]; return best; },
   run(d) {
     const nums = d.nums.slice(), n = nums.length, F = [], s = rec(F);
@@ -99,10 +99,11 @@ DSA.problem({
     const avg = (hi - lo) / (n - 1), avgTxt = Number.isInteger(avg) ? String(avg) : avg.toFixed(2);
     s(6, `The average gap is ${hi - lo} / ${n - 1} = ${avgTxt}, so the largest gap is at least that. Bucket width ${size} keeps two values of one bucket closer than that.`, [arr(-1, 0)], [['lo', lo], ['hi', hi], ['size', size]]);
     s(9, `${count} buckets of width ${size} cover ${lo} to ${hi}. Each bucket remembers only its smallest and its largest value.`, [arr(-1, 0), table(-1, -1, 0)], [['size', size], ['count', count]]);
+    let bAsked = 0;
     nums.forEach((x, i) => {
       const b = Math.floor((x - lo) / size);
       const wrong = [b + 1, b - 1, b + 2].filter(k => k >= 0).slice(0, 2).map(String);
-      const ask = i < 4 && nums.indexOf(x) === i ? { ask: { q: `x = ${x}. The smallest value is ${lo} and a bucket is ${size} wide. Which bucket gets ${x}?`, right: String(b), wrong } } : {};
+      const ask = bAsked < 2 && nums.indexOf(x) === i && bAsked++ >= 0 ? { ask: { q: `x = ${x}. The smallest value is ${lo} and a bucket is ${size} wide. Which bucket gets ${x}?`, right: String(b), wrong } } : {};
       const first = mins[b] === Infinity;
       mins[b] = Math.min(mins[b], x); maxs[b] = Math.max(maxs[b], x);
       s(13, `(${x} − ${lo}) / ${size}, rounded down, is ${b}. ${first ? `Bucket ${b} was empty, so ${x} is its min and its max.` : `Bucket ${b} now has min ${mins[b]} and max ${maxs[b]}.`}`, [arr(i, i), table(b, -1, 0)], [['x', x], ['b', b]], ask);
@@ -135,7 +136,7 @@ DSA.problem({
   idea: 'Every count is between 1 and n, so a bucket per count holds each character in the right group. Reading the buckets from the largest count down gives the characters in the wanted order. No two characters are ever compared.',
   steps: ['Count every character with a map.', 'Make n + 1 empty buckets. Bucket f is for characters that appear f times.', 'Put each character into the bucket of its count.', 'Walk f from n down to 1.', 'For each character in bucket f, add it f times to the answer.'],
   cx: 'O(n) time, O(n) extra space.',
-  traps: ['Treating "A" and "a" as the same character. They are different and are counted apart.', 'Writing each character once. It must be written as many times as it appears.', 'Sorting the characters of the string by count without grouping. Equal characters with tied counts can then mix, as in "abab".', 'Making only n buckets. A string of one repeated character needs bucket n.'],
+  traps: ['Treating "A" and "a" as the same character. They are different and are counted apart.', 'Writing each character once. It must be written as many times as it appears.', 'Sorting the characters of the string by count only. Different characters with the same count can then stay mixed, as in "abab".', 'Making only n buckets. A string of one repeated character needs bucket n.'],
   follow: 'Sorting the map entries by count is also accepted: O(n + k log k) for k different characters. For "top k frequent" (347) the same buckets stop early after k items.',
   fn: 'frequencySort',
   code: [
@@ -155,7 +156,7 @@ DSA.problem({
   call: (f, d) => f(d.s),
   presets: [{ s: 'tree' }, { s: 'cccaaa' }, { s: 'Aabbbc' }],
   gen: () => { const n = 1 + Math.floor(Math.random() * 8), letters = pick([['a', 'b'], ['a', 'b', 'c'], ['x', 'y', 'z', 'A', 'a']]); return { s: Array.from({ length: n }, () => pick(letters)).join('') }; },
-  tests: [[{ s: 'tree' }, 'eetr'], [{ s: 'a' }, 'a'], [{ s: 'cccaaa' }, 'aaaccc'], [{ s: 'Aabb' }, 'bbAa'], [{ s: 'zzzz' }, 'zzzz'], [{ s: 'abab' }, 'aabb'], [{ s: 'loveleetcode' }, 'eeeeoollvtcd']],
+  tests: [[{ s: 'tree' }, 'eetr'], [{ s: 'a' }, 'a'], [{ s: 'cccaaa' }, 'aaaccc'], [{ s: 'Aabb' }, 'bbAa'], [{ s: 'zzzz' }, 'zzzz'], [{ s: 'abab' }, 'aabb'], [{ s: 'a1a1b' }, 'aa11b'], [{ s: 'bbaAaA' }, 'bbaaAA'], [{ s: 'loveleetcode' }, 'eeeeoollvtcd']],
   // Slow and independent: again and again, find the character that is most frequent in what is left, write all its copies, remove them.
   brute: d => { let rest = d.s, out = ''; while (rest.length) { let top = rest[0], most = 0; for (const c of rest) { const k = rest.split(c).length - 1; if (k > most) { most = k; top = c; } } out += top.repeat(most); rest = rest.split(top).join(''); } return out; },
   // Many answers are right. A valid answer uses the same characters, keeps equal ones together, and its group sizes never grow.
@@ -177,7 +178,7 @@ DSA.problem({
       count.set(ch, (count.get(ch) || 0) + 1);
       if (n <= 12 || i === n - 1) s(3, count.get(ch) === 1 ? `"${shown(ch)}" at index ${i} is new: its count is 1.` : `"${shown(ch)}" at index ${i} was seen before: its count is now ${count.get(ch)}.`, [text(i, i), counts(ch)], [['ch', shown(ch)], ['count', count.get(ch)]]);
     });
-    s(5, `A count is at least 1 and at most ${n}, the length of s. So make buckets 0 to ${n}, one for each possible count.`, [text(-1, n), counts(null), bk(-1, n)], [['n', n]]);
+    s(5, `A count is at least 1 and at most ${n}, the length of s. So make buckets 0 to ${n}, one for each possible count. Bucket 0 is never used.`, [text(-1, n), counts(null), bk(-1, n)], [['n', n]]);
     [...count].forEach(([ch, f], i) => {
       const ask = i < 2 ? { ask: { q: `"${shown(ch)}" appears ${plural(f, 'time')}. Which bucket gets it?`, right: `Bucket ${f}`, wrong: [`Bucket ${f + 1}`, i > 0 ? `Bucket ${i}` === `Bucket ${f}` ? 'Bucket 0' : `Bucket ${i}` : 'Bucket 0'] } } : {};
       buckets[f].push(ch); placed = i + 1;
@@ -194,7 +195,7 @@ DSA.problem({
       for (const ch of buckets[f]) {
         const others = [...count].filter(([c, k]) => c !== ch && !out.includes(c) && k !== f).map(([c, k]) => `"${shown(c)}" ${plural(k, 'time')}`).slice(0, 1);
         const right = `"${shown(ch)}" ${plural(f, 'time')}`;
-        const ask = asked++ < 3 ? { ask: { q: `f = ${f}. The next character in bucket ${f} is "${shown(ch)}". What is added to out?`, right, wrong: [`"${shown(ch)}" ${plural(f === 1 ? 2 : 1, 'time')}`].concat(others) } } : {};
+        const ask = asked++ < 2 ? { ask: { q: `f = ${f}. The next character in bucket ${f} is "${shown(ch)}". What is added to out?`, right, wrong: [`"${shown(ch)}" ${plural(f === 1 ? 2 : 1, 'time')}`].concat(others.length ? others : [`Nothing: bucket ${f} is skipped`]) } } : {};
         out += ch.repeat(f);
         s(9, `Bucket ${f} holds "${shown(ch)}". Write it ${plural(f, 'time')}: out is now "${out}".`, [bk(f, f), result()], [['f', f], ['ch', shown(ch)], ['out', `"${out}"`]], ask);
       }
