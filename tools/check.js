@@ -4,6 +4,8 @@
 //   node tools/check.js            run everything
 //   node tools/check.js --seed 7   use another random seed (default 1)
 //   node tools/check.js --runs 300 random inputs per animation (default 300)
+//   node tools/check.js --file js/problems/arrays.js   check one problem file only
+//   node tools/check.js --strict   also fail when a problem has no page or no strategy
 //
 // Loads js/data.js, js/engine.js and js/algos.js the way the page does, checks every
 // animation against its own `check`, and sends every frame through the renderer.
@@ -78,16 +80,119 @@ function checkAnimation(a, T, rPanel) {
   return [...issues];
 }
 
+// ---------------------------------------------------------------------------
+// Problems (js/problems/*.js)
+// ---------------------------------------------------------------------------
+const BANNED = /\b(utili[sz]e|leverage|hence|thus|trivial(ly)?|obviously|simply|straightforward|aforementioned|whereby)\b/i;
+const words = t => t.trim().split(/\s+/).filter(Boolean).length;
+function textIssues(label, t, maxWords) {
+  const out = [];
+  if (typeof t !== 'string' || !t.trim()) return [`${label} is empty`];
+  if (/[ऀ-ॿ]/.test(t)) out.push(`${label} has Hindi text`);
+  if (BANNED.test(t)) out.push(`${label} uses a banned word ("${t.match(BANNED)[0]}"): say it plainly`);
+  for (const sen of t.split(/(?<=[.!?])\s+/)) if (words(sen) > 28) out.push(`${label} has a sentence over 28 words: "${sen.slice(0, 60)}…"`);
+  if (maxWords && words(t) > maxWords) out.push(`${label} is over ${maxWords} words`);
+  return out;
+}
+
+function loadProblems(ctx, only) {
+  const dir = path.join(ROOT, 'js/problems');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
+  const owner = {}, issues = [];
+  for (const f of files) {
+    const before = new Set(Object.keys(vm.runInContext('DSA.problems', ctx)));
+    try { vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: 'js/problems/' + f, timeout: 30000 }); }
+    catch (e) { issues.push(`js/problems/${f} does not load: ${e.message}`); continue; }
+    for (const k of Object.keys(vm.runInContext('DSA.problems', ctx))) if (!before.has(k)) owner[k] = f;
+  }
+  return { files: only ? files.filter(f => only.includes(f)) : files, owner, issues };
+}
+
+function checkProblem(p, ctx, rPanel) {
+  const out = [], bank = ctx.__BANK.find(b => b.num === p.num);
+  if (!bank) return [`${p.num} is not in BANK`];
+  out.push(...textIssues('ask', p.ask, 45));
+  for (const k of ['signals', 'hints', 'steps', 'traps']) { if (!Array.isArray(p[k]) || !p[k].length) out.push(`${k} is missing`); else p[k].forEach((x, i) => out.push(...textIssues(`${k}[${i}]`, x, k === 'hints' ? 40 : 0))); }
+  if (Array.isArray(p.hints) && p.hints.length !== 3) out.push('there must be exactly 3 hints');
+  if (Array.isArray(p.hints)) p.hints.slice(0, 2).forEach((h, i) => { if (/[;{}]|=>|\w\(\w*\)/.test(h)) out.push(`hints[${i}] contains code; the first two hints must not give the code away`); });
+  out.push(...textIssues('idea', p.idea), ...textIssues('cx', p.cx));
+  if (p.follow) out.push(...textIssues('follow', p.follow));
+  if (p.anim) { if (!ctx.__X.find(a => a.id === p.anim)) out.push(`anim "${p.anim}" does not exist`); return out; }
+  for (const k of ['fn', 'code', 'call', 'presets', 'gen', 'tests', 'brute', 'run']) if (!p[k]) out.push(`${k} is missing`);
+  if (out.some(x => x.endsWith('is missing'))) return out;
+  p.code.forEach((ln, i) => { if (ln.length > 92) out.push(`code line ${i + 1} is over 92 characters`); });
+  if (p.code.length > 45) out.push('code is over 45 lines');
+  let f;
+  try { f = vm.runInContext(`(() => { ${(p.uses || []).map(u => TPLCODE(ctx, u)).join('\n')}\n${p.code.join('\n')}\n; return ${p.fn}; })()`, ctx, { timeout: 5000 }); }
+  catch (e) { return out.concat(`code does not compile: ${e.message}`); }
+  const same = p.same || ((a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const safe = fn => { ctx.__job = fn; return vm.runInContext('__job()', ctx, { timeout: 3000 }); };
+  const show = v => { try { return JSON.stringify(v).slice(0, 90); } catch (e) { return String(v); } };
+  if (p.tests.length < 3) out.push('needs at least 3 literal tests');
+  for (const [d, want] of p.tests) {
+    try { const got = safe(() => p.call(f, clone(d))); if (!same(got, want, d)) out.push(`literal test fails for ${show(d)}: code gave ${show(got)}, expected ${show(want)}`); }
+    catch (e) { out.push(`code threw "${e.message}" on literal test ${show(d)}`); }
+    try { const b = safe(() => p.brute(clone(d))); if (!same(b, want, d)) out.push(`brute disagrees with literal test ${show(d)}: ${show(b)} vs ${show(want)}`); } catch (e) { out.push(`brute threw "${e.message}" on ${show(d)}`); }
+  }
+  const inputs = p.presets.map(d => [clone(d), true]).concat(p.tests.map(t => [clone(t[0]), false]));
+  const seen = new Set();
+  for (let i = 0; i < RUNS; i++) { let d; try { d = safe(() => p.gen()); } catch (e) { out.push(`gen threw "${e.message}"`); break; } inputs.push([d, false]); seen.add(JSON.stringify(d)); }
+  if (seen.size < Math.min(20, RUNS / 4)) out.push(`gen makes only ${seen.size} different inputs in ${RUNS} tries`);
+  let asks = 0, fails = 0;
+  for (const [d, isPreset] of inputs) {
+    if (fails > 3) break;
+    const tag = show(d); let want, got, F;
+    try { JSON.parse(JSON.stringify(d)); } catch (e) { out.push('an input is not plain JSON'); fails++; continue; }
+    try { want = safe(() => p.brute(clone(d))); } catch (e) { out.push(`brute threw "${e.message}" for ${tag}`); fails++; continue; }
+    try { got = safe(() => p.call(f, clone(d))); } catch (e) { out.push(`code threw "${e.message}" for ${tag}`); fails++; continue; }
+    if (!same(got, want, d)) { out.push(`code is wrong for ${tag}: gave ${show(got)}, brute says ${show(want)}`); fails++; continue; }
+    try { F = safe(() => p.run(clone(d))); } catch (e) { out.push(`run threw "${e.message}" for ${tag}`); fails++; continue; }
+    if (!F || !F.length) { out.push(`run gave no frames for ${tag}`); fails++; continue; }
+    if (!same(F.res, want, d)) { out.push(`animation result is wrong for ${tag}: F.res = ${show(F.res)}, expected ${show(want)}`); fails++; }
+    if (isPreset && F.length > 150) out.push(`preset ${tag} makes ${F.length} frames; keep presets under 150`);
+    if (F.length > 600) out.push(`${F.length} frames for ${tag}; make gen smaller`);
+    if (!F[F.length - 1].end) out.push('last frame is not marked { end: true }');
+    F.forEach(fr => {
+      const ln = p.code[fr.line - 1];
+      if (ln === undefined) out.push(`frame line ${fr.line} is outside the code`);
+      else if (!/[A-Za-z0-9]/.test(ln.replace(/\/\/.*$/, ''))) out.push(`frame points at line ${fr.line}, which has no statement ("${ln.trim()}")`);
+      if (!fr.note) out.push('frame with an empty note'); else if (fr.note.length > 260) out.push(`note over 260 characters: "${fr.note.slice(0, 50)}…"`);
+      if (fr.ask) { asks++; const k = fr.ask; if (!k.q || k.right === undefined || !Array.isArray(k.wrong) || !k.wrong.length) out.push('ask must be { q, right, wrong: [...] }'); }
+      for (const pn of fr.panels || []) { let h = ''; try { h = rPanel(pn); } catch (e) { out.push(`renderer threw on a "${pn.t}" panel: ${e.message}`); continue; } if (!h) out.push(`unknown panel type "${pn.t}"`); if (/undefined|NaN/.test(h)) out.push(`"${pn.t}" panel "${pn.label}" renders undefined or NaN for ${tag}`); }
+    });
+  }
+  if (!asks) out.push('no Predict question: add ask: { q, right, wrong } to at least one frame at a real decision');
+  return [...new Set(out)];
+}
+function TPLCODE(ctx, key) { const t = ctx.__TPL[key]; if (!t) throw new Error('uses: unknown helper ' + key); return t.code; }
+
 function main() {
-  const { algos, T, rPanel } = loadLibrary();
+  const only = process.argv.includes('--file') ? [path.basename(arg('file'))] : null;
+  const { algos, T, rPanel, ctx } = loadLibrary();
   let bad = 0, runs = 0;
-  for (const a of algos) {
+  if (!only) for (const a of algos) {
     const issues = checkAnimation(a, T, rPanel);
     runs += (a.presets || []).length + RUNS;
     if (issues.length) { bad++; console.log(`FAIL ${a.id} (LC ${a.lc})`); issues.slice(0, 5).forEach(x => console.log('     ' + x)); }
   }
-  const off = checkOfflineList(); off.forEach(x => console.log('FAIL offline list: ' + x)); bad += off.length;
-  console.log(`\n${algos.length} animations, ${Object.keys(T).length} templates, ${runs} runs, seed ${SEED}: ${algos.length - bad} pass, ${bad} fail.`);
+  const lp = loadProblems(ctx, only);
+  lp.issues.forEach(x => { bad++; console.log('FAIL ' + x); });
+  const probs = vm.runInContext('DSA.problems', ctx); let pc = 0, pbad = 0;
+  for (const num of Object.keys(probs)) {
+    if (only && !only.includes(lp.owner[num])) continue;
+    pc++; const issues = checkProblem(probs[num], ctx, rPanel);
+    if (issues.length) { pbad++; console.log(`FAIL problem ${num} (${lp.owner[num]})`); issues.slice(0, 8).forEach(x => console.log('     ' + x)); }
+  }
+  bad += pbad;
+  const strat = vm.runInContext('STRAT', ctx);
+  const missing = ctx.__BANK.filter(b => !probs[b.num]), noStrat = ctx.__BANK.filter(b => !strat[b.num]);
+  if (!only) {
+    const off = checkOfflineList(); off.forEach(x => console.log('FAIL offline list: ' + x)); bad += off.length;
+    console.log(`\n${algos.length} animations, ${Object.keys(T).length} templates, ${runs} runs, seed ${SEED}.`);
+    console.log(`Coverage: ${ctx.__BANK.length - missing.length} of ${ctx.__BANK.length} problems have a page; ${ctx.__BANK.length - noStrat.length} have a strategy.`);
+    if (process.argv.includes('--strict') && (missing.length || noStrat.length)) { bad++; console.log('FAIL --strict: every problem needs a page and a strategy'); }
+  }
+  console.log(`${pc} problem pages checked, ${pbad} with issues. ${bad ? 'FAILED' : 'All green.'}`);
   process.exit(bad ? 1 : 0);
 }
 main();
