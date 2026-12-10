@@ -6,6 +6,7 @@ const FILES = [
   "js/data.js",
   "js/engine.js",
   "js/algos.js",
+  "js/labs.js",
   "js/problems/arrays-1.js",
   "js/problems/ll-1.js",
   "manifest.webmanifest",

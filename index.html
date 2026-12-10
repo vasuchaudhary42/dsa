@@ -231,6 +231,7 @@ details.sol{border-width:2px;margin-top:18px}
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/algos.js"></script>
+<script src="js/labs.js"></script>
 <script src="js/problems/arrays-1.js"></script>
 <script src="js/problems/ll-1.js"></script>
 <script>
@@ -254,6 +255,7 @@ const badge = p => `<span class="badge ${p.tier}">${TIER_NAME[p.tier]}</span>`;
 const listsText = p => p.lists ? p.lists.split('').map(k => LISTS[k]).join(', ') : 'Course pick';
 const LEGEND = `<div class="legend"><span><span class="badge top">Top priority</span> in 3 or 4 lists</span><span><span class="badge must">Must know</span> in 2 lists</span><span><span class="badge common">Common</span> in 1 list</span><span><span class="badge builder">Pattern builder</span> course pick that trains a strategy</span></div>`;
 
+TOPICS.forEach(t => { if (LABX[t.id]) { delete t.lab; delete t.labName; } });   // these labs now live inside their topic page
 const BYNUM = Object.fromEntries(BANK.map(p => [p.num, p]));
 const BYSLUG = Object.fromEntries(BANK.map(p => [p.slug, p]));
 const stratOf = p => { const m = STRAT[p.num]; return m && TOPIC[m[0]] && TOPIC[m[0]].strat[m[1]] ? { topic: m[0], k: m[1], st: TOPIC[m[0]].strat[m[1]] } : null; };
@@ -329,6 +331,7 @@ function viewTopic(id) {
   </div>
   ${THEORY[id] ? `<h2>How ${esc(t.n.toLowerCase())} works</h2><div class="theory">${THEORY[id]}</div>` : ''}
   ${FAM[id] ? `<h2>Strategy map</h2><p class="lede">The strategies of this topic, grouped into families. Click a strategy to jump to its card. The colour of a problem shows its interview priority.</p>${mapHTML(id)}` : ''}
+  ${LABX[id] ? `<h2 id="chooser">Which strategy fits?</h2><p class="lede">Answer from what the problem says. You land on the strategy to try first.</p><div class="card" id="chBox"></div>` : ''}
   ${labHTML(topicAlgos(id))}
   <h2>Strategies</h2>
   <p class="lede">Each card is written like documentation: what it solves, a sample input and output, the steps, why it works, the tested code, the complexity, and the bugs to avoid. Tap any underlined word for its meaning. “Watch it run” plays the strategy in the player above.</p>
@@ -344,6 +347,7 @@ function viewTopic(id) {
     ${(tr => tr.length ? `<div class="trains"><b>Problems that train this:</b> ${tr.map(plink).join(' ')}</div>` : '')(trainedBy(id, k))}</div>`).join('')}
   <h2>Traps and JavaScript notes</h2>
   <div class="card"><ul class="sig">${t.traps.map(x => `<li>${tip(esc(x))}</li>`).join('')}</ul></div>
+  ${LABX[id] ? `<h2 id="quiz">Quick quiz</h2><p class="lede">${LABX[id].quiz.length} questions on the ideas of this topic. The order of the answers changes every time.</p><div class="card" id="qzBox"></div>` : ''}
   ${ps.length ? `<h2>Problems (${ps.length})</h2><p class="lede">Sorted by priority, then by level. Tick “Solved” when you can solve it without help. Tick “Re-solved” after you solve it again from scratch, a week later.</p>${LEGEND}${table(ps, false)}` : ''}
   <div class="filters" style="margin-top:24px">${prev ? `<a class="chip" href="#t-${prev}">Previous: ${esc(TOPIC[prev].n)}</a>` : ''}${next ? `<a class="chip primary" href="#t-${next}">Next: ${esc(TOPIC[next].n)}</a>` : ''}</div>`;
 }
@@ -402,6 +406,39 @@ function renderSide(cur) {
   const link = (h, label, extra = '') => `<a href="#${h}" ${cur === h ? 'aria-current="page"' : ''}>${label}${extra}</a>`;
   $('side').innerHTML = link('home', 'Overview') + `<div class="grp">Topics in order</div>` + TOPICS.map((t, i) => { const s = topicStats(t.id); return link('t-' + t.id, `${i + 1}. ${esc(t.n)}`, s.n ? `<span class="cnt">${s.d}/${s.n}</span><span class="mini"><i style="width:${s.d / s.n * 100}%"></i></span>` : ''); }).join('') + `<div class="grp">Reference</div>` + link('interview', 'Interview mode') + link('maps', 'Strategy maps') + link('bank', 'Problem bank') + link('cheat', 'Cheat sheet') + link('glossary', 'Glossary');
 }
+/* ---------------- chooser and quiz (moved in from the old lab pages) ---------------- */
+function chooserInit(id) {
+  const box = $('chBox'), X = LABX[id]; if (!box || !X) return;
+  const t = TOPIC[id]; let path = ['start'], end = null;
+  const draw = () => {
+    const node = X.tree[path[path.length - 1]];
+    box.innerHTML = end ? `<p style="margin:0 0 8px">${end.s !== undefined ? `Try <b>${esc(t.strat[end.s].n)}</b>. ${esc(t.strat[end.s].when)}` : `This is not a ${esc(t.n.toLowerCase())} problem. Try <b>${esc(end.alt)}</b>: ${esc(end.why)}`}</p><div class="filters">${end.s !== undefined ? `<button class="chip primary" type="button" data-ch="card">Open the strategy card</button>` : ''}<button class="chip" type="button" data-ch="again">Start again</button></div>`
+      : `<p style="margin:0 0 8px;font-weight:700">${esc(node.q)}</p><div class="filters" style="flex-direction:column;align-items:flex-start">${node.o.map((o, i) => `<button class="chip" type="button" data-ch="${i}" style="text-align:left;white-space:normal">${esc(o[0])}</button>`).join('')}</div>${path.length > 1 ? '<div class="filters"><button class="chip" type="button" data-ch="again">Start again</button></div>' : ''}`;
+  };
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-ch]'); if (!b) return; const v = b.dataset.ch;
+    if (v === 'again') { path = ['start']; end = null; }
+    else if (v === 'card') { const el = document.getElementById('s-' + end.s); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } return; }
+    else { const tgt = X.tree[path[path.length - 1]].o[Number(v)][1]; if (typeof tgt === 'string') path.push(tgt); else end = tgt; }
+    draw(); });
+  draw();
+}
+function quizInit(id) {
+  const box = $('qzBox'), X = LABX[id]; if (!box || !X) return;
+  const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  let order, i, score, opts, picked;
+  const load = () => { opts = shuffle([order[i].right].concat(order[i].wrong)); picked = null; };
+  const start = () => { order = shuffle(X.quiz); i = 0; score = 0; load(); };
+  const draw = () => {
+    if (i >= order.length) { box.innerHTML = `<p style="margin:0 0 8px"><b>${score} of ${order.length} right.</b> ${score === order.length ? 'All correct.' : 'Read the strategy cards for the ones you missed, then try again.'}</p><button class="chip" type="button" data-qz="again">Try again</button>`; store.set('dsa.quiz.' + id, { best: Math.max(score, (store.get('dsa.quiz.' + id, {}).best || 0)), n: order.length }); return; }
+    const q = order[i];
+    box.innerHTML = `<div class="muted" style="font-size:14px">Question ${i + 1} of ${order.length}</div><p style="margin:4px 0 8px;font-weight:700">${esc(q.q)}</p><div class="filters" style="flex-direction:column;align-items:flex-start">${opts.map((o, k) => `<button class="chip" type="button" data-qz="${k}" ${picked !== null ? 'disabled' : ''} style="text-align:left;white-space:normal;${picked !== null && o === q.right ? 'border-color:var(--good);border-width:2.5px' : picked === k ? 'border-color:var(--bad);border-width:2.5px' : ''}">${esc(o)}</button>`).join('')}</div>${picked !== null ? `<p style="margin:8px 0"><b>${opts[picked] === q.right ? 'Right.' : 'Not quite.'}</b> ${esc(q.e)}</p><button class="chip primary" type="button" data-qz="next">${i + 1 < order.length ? 'Next question' : 'See the score'}</button>` : ''}`;
+  };
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-qz]'); if (!b) return; const v = b.dataset.qz;
+    if (v === 'again') start(); else if (v === 'next') { i++; if (i < order.length) load(); } else if (picked === null) { picked = Number(v); if (opts[picked] === order[i].right) score++; }
+    draw(); });
+  start(); draw();
+}
+
 /* ---------------- problem page ---------------- */
 function viewProblem(slug) {
   const p = BYSLUG[slug]; if (!p) return viewHome();
@@ -438,7 +475,7 @@ function route() {
   $('mobsel').value = h.startsWith('t-') || h === 'bank' || h === 'cheat' || h === 'maps' || h === 'interview' || h === 'glossary' ? h : 'home';
   $('mobsel').addEventListener('change', e => { location.hash = e.target.value; });
   renderSide(h);
-  if (h.startsWith('t-')) labInit(topicAlgos(h.slice(2)));
+  if (h.startsWith('t-')) { labInit(topicAlgos(h.slice(2))); chooserInit(h.slice(2)); quizInit(h.slice(2)); }
   if (h.startsWith('p-')) { const p = BYSLUG[h.slice(2)]; labInit(p ? problemAlgos(p) : []); }
   if (h === 'interview') { ivRender(); const r = $('ivReset'); if (r) r.addEventListener('click', () => { if (confirm('Clear your interview-mode history?')) { IV = { hist: [] }; store.set(IVK, IV); route(); } }); }
   if (h === 'bank') {
