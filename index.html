@@ -297,8 +297,8 @@ function viewHome() {
   <div class="card" style="margin-top:12px"><div class="muted" style="font-size:14px">Back up or move your progress</div><p style="margin:6px 0 10px">Progress is stored on this device. Export it to keep a backup, or to move it to another phone or computer and import it there.</p><div class="filters" style="margin:0"><button class="chip" type="button" id="bkExport">Export progress</button><label class="chip" style="cursor:pointer">Import progress<input type="file" id="bkImport" accept="application/json,.json" style="display:none"></label><span class="muted" id="bkMsg"></span></div></div>
   <h2>Practise without the topic label</h2>
   <div class="card next" style="max-width:760px"><div class="t">Interview mode</div><p style="margin:6px 0 10px">A random problem with its topic hidden and a timer. Pick the technique first, then solve. It tracks which topics you misidentify, so you know what to revise.</p><a class="chip primary" href="#interview">Start a round</a></div>
-  <h2>Interactive deep labs</h2>
-  <p class="lede">One lab per topic: theory, a strategy map, an animation for every strategy with predict mode, a decision helper, a quiz and practice with hints.</p>
+  <h2>Extra practice labs</h2>
+  <p class="lede">Three stand-alone labs with more animations and drills. Every other topic has its animations, strategy chooser and quiz inside its own page.</p>
   <div class="grid2">${TOPICS.filter(t => t.lab).map(t => `<a class="card tcard" href="${t.lab}"><div class="m">${esc(t.m)}</div><h3>${esc(t.n)} lab</h3><div class="m">${esc(t.labName ? t.labName.replace(/^Open the .*? lab: /, '') : '13 strategies, 14 animated algorithms')}</div></a>`).join('')}</div>
   <h2>How the problems were chosen</h2>
   <div class="prose"><p>The problems come from the four lists that interview candidates use most, with duplicates removed: <b>Blind 75</b>, <b>NeetCode 150</b>, <b>LeetCode Top Interview 150</b> and <b>LeetCode 75</b>. That gives 272 problems. A problem that several lists agree on is asked more often, so the number of lists it appears in sets its priority:</p></div>
@@ -312,7 +312,7 @@ function viewHome() {
   <p class="muted" style="max-width:72ch;font-size:15px">These lists show what is asked often across many companies. Each company also has its own favourites, so before an interview, check LeetCode’s company tag for that company too.</p>
   <h2>Topics in learning order</h2>
   <p class="lede">Each topic builds on the ones before it. Hash maps come before two pointers so you can compare the two. Stacks come before recursion, heaps before shortest paths, and greedy before dynamic programming.</p>
-  <div class="grid2">${TOPICS.map((t, i) => { const s = topicStats(t.id); return `<a class="card tcard" href="#t-${t.id}"><div class="m">${i + 1} · ${esc(t.m)}</div><h3>${esc(t.n)}</h3><div class="m">${t.strat.length} strategies · ${topicAlgos(t.id).length || (t.lab ? 14 : 0)} animations · ${s.n} problems · core ${s.coreDone} of ${s.core.length} solved</div><div class="bar2"><i style="width:${s.n ? s.d / s.n * 100 : 0}%"></i></div></a>`; }).join('')}</div>`;
+  <div class="grid2">${TOPICS.map((t, i) => { const s = topicStats(t.id); return `<a class="card tcard" href="#t-${t.id}"><div class="m">${i + 1} · ${esc(t.m)}</div><h3>${esc(t.n)}</h3><div class="m">${t.strat.length} strategies · ${topicAlgos(t.id).length} animations · ${s.n} problems · core ${s.coreDone} of ${s.core.length} solved</div><div class="bar2"><i style="width:${s.n ? s.d / s.n * 100 : 0}%"></i></div></a>`; }).join('')}</div>`;
 }
 
 function viewTopic(id) {
@@ -439,6 +439,18 @@ function quizInit(id) {
   start(); draw();
 }
 
+/* ---------------- #selftest: play every example of every problem through the real renderer ---------------- */
+function viewSelftest() {
+  const errs = []; let played = 0, frames = 0, pages = 0;
+  for (const p of BANK) {
+    if (DSA.problems[p.num]) pages++;
+    const a = entryFor(p); if (!a) { errs.push(`${p.num} ${p.title}: no animation`); continue; }
+    a.presets.forEach((d, k) => { try { const F = a.run(JSON.parse(JSON.stringify(d))); played++; F.forEach(f => { frames++; const h = f.panels.map(rPanel).join(''); if (/undefined|NaN/.test(h) || !a.code[f.line - 1]) throw new Error('bad frame at line ' + f.line); }); } catch (e) { errs.push(`${p.num} ${p.title}, example ${k + 1}: ${e.message}`); } });
+    try { viewProblem(p.slug); } catch (e) { errs.push(`${p.num} ${p.title}: page fails: ${e.message}`); }
+  }
+  return `<h1>Self test</h1><p class="lede" id="stSummary">${BANK.length} problems, ${pages} with a written page, ${played} examples played, ${frames} frames drawn, ${errs.length} errors.</p>${errs.length ? `<div class="card"><ul class="sig">${errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
+}
+
 /* ---------------- problem page ---------------- */
 function viewProblem(slug) {
   const p = BYSLUG[slug]; if (!p) return viewHome();
@@ -469,7 +481,7 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-got
 function route() {
   const h = (location.hash || '#home').slice(1) || 'home';
   let html;
-  if (h.startsWith('t-')) html = viewTopic(h.slice(2)); else if (h.startsWith('p-')) html = viewProblem(h.slice(2)); else if (h === 'bank') html = viewBank(); else if (h === 'cheat') html = viewCheat(); else if (h === 'maps') html = viewMaps(); else if (h === 'interview') html = viewInterview(); else if (h === 'glossary') html = viewGlossary(); else html = viewHome();
+  if (h.startsWith('t-')) html = viewTopic(h.slice(2)); else if (h.startsWith('p-')) html = viewProblem(h.slice(2)); else if (h === 'selftest') html = viewSelftest(); else if (h === 'bank') html = viewBank(); else if (h === 'cheat') html = viewCheat(); else if (h === 'maps') html = viewMaps(); else if (h === 'interview') html = viewInterview(); else if (h === 'glossary') html = viewGlossary(); else html = viewHome();
   const mob = `<div class="mobnav"><select class="sel" id="mobsel" aria-label="Go to"><option value="home">Overview</option>${TOPICS.map((t, i) => `<option value="t-${t.id}">${i + 1}. ${esc(t.n)}</option>`).join('')}<option value="interview">Interview mode</option><option value="maps">Strategy maps</option><option value="bank">Problem bank</option><option value="cheat">Cheat sheet</option><option value="glossary">Glossary</option></select></div>`;
   $('view').innerHTML = mob + html;
   $('mobsel').value = h.startsWith('t-') || h === 'bank' || h === 'cheat' || h === 'maps' || h === 'interview' || h === 'glossary' ? h : 'home';
@@ -687,5 +699,7 @@ document.addEventListener('change', e => { if (e.target.id !== 'bkImport' || !e.
       location.reload(); } catch (err) { $('bkMsg').textContent = 'Import failed: ' + err.message; } }; r.readAsText(e.target.files[0]); e.target.value = ''; });
 
 initTheme(); route(); setTitle();
-</script><script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</script><script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+// When a new version takes over, reload once so the page and its data files match.
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller) { let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } }); }</script>
 </body></html>

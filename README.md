@@ -43,8 +43,11 @@ If you replace any file, open `sw.js`, change `VERSION` (for example `dsa-v1` â†
 
 | Path | Contents |
 |---|---|
-| `index.html` | The handbook: 19 topics, strategy maps, templates, problem bank, Interview mode, progress tracker |
-| `labs/*.html` | 18 topic labs: theory, an animation for every strategy, decision helper, quiz, practice |
+| `index.html` | The handbook: 19 topics, strategy maps, a page and an animation for each of the 323 problems, Interview mode, progress tracker |
+| `js/` | Course data, the animation library and one file of problems per group (`js/problems/`) |
+| `labs/*.html` | Three stand-alone practice labs (two pointers, sliding window, prefix sums). The other lab addresses redirect to their topic page |
+| `tools/check.js` | Test script: `node tools/check.js` runs every shown solution and animation against a slow, clearly correct version |
+| `CLAUDE.md`, `.claude/skills/` | Notes for future work on the course |
 | `sw.js` | Offline support (caches every file on first visit) |
 | `manifest.webmanifest`, `icons/` | App name and home-screen icons |
 | `fonts/` | The two fonts, self-hosted so the app makes no third-party requests |

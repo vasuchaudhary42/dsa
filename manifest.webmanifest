@@ -1,7 +1,7 @@
 {
   "name": "DSA interview handbook",
   "short_name": "DSA",
-  "description": "Every DSA topic for coding interviews: strategies, animated labs, 323 prioritised LeetCode problems and an interview mode.",
+  "description": "Every DSA topic for coding interviews: strategies, 323 prioritised LeetCode problems each explained and animated step by step, and an interview mode.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
