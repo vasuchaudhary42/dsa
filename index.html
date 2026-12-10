@@ -248,7 +248,7 @@ BANK.forEach(p => { p.tier = tierOf(p); });
 const byTopic = id => BANK.filter(p => p.topic === id).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || DIFF[a.diff] - DIFF[b.diff] || a.num - b.num);
 let PROG = store.get('dsa.p', {});
 const solved = p => !!(PROG[p.slug] && PROG[p.slug].s);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };   // the learner's own date, not UTC
 const daysSince = d => Math.floor((Date.parse(today()) - Date.parse(d)) / 864e5);
 const badge = p => `<span class="badge ${p.tier}">${TIER_NAME[p.tier]}</span>`;
 const listsText = p => p.lists ? p.lists.split('').map(k => LISTS[k]).join(', ') : 'Course pick';
@@ -596,7 +596,7 @@ function viewInterview() {
   <div class="grid2"><div class="card"><div class="muted" style="font-size:14px">Technique chosen correctly</div><div class="stat"><b>${st.n ? Math.round(st.right / st.n * 100) : 0}%</b><span>${st.right} of ${st.n} attempts · ${st.solvedN} solved within time</span></div></div>
   <div class="card"><div class="muted" style="font-size:14px">Topics you misidentify most</div>${st.miss.length ? `<ul class="sig">${st.miss.slice(0, 4).map(([t, c]) => `<li><a href="#t-${t}">${esc(TOPIC[t].n)}</a>: ${c} miss${c > 1 ? 'es' : ''}</li>`).join('')}</ul>` : '<p style="margin:6px 0 0">No misses yet.</p>'}</div></div>
   <div class="card" id="ivBox" style="margin-top:14px"></div>
-  ${IV.hist.length ? `<h2>Recent attempts</h2><div class="tw"><table class="tbl"><thead><tr><th>Problem</th><th>Your technique</th><th>Topic</th><th>Result</th><th>Time</th></tr></thead><tbody>${IV.hist.slice(-10).reverse().map(x => `<tr><td><a href="https://leetcode.com/problems/${x.slug}/" target="_blank" rel="noopener">${x.num}. ${esc(x.title)}</a></td><td>${esc(x.chosen === 'unsure' ? 'Not sure' : TOPIC[x.chosen] ? TOPIC[x.chosen].n : x.chosen)}</td><td>${esc(TOPIC[x.topic].n)}</td><td>${x.ok ? '✓ technique' : '✗ technique'} · ${x.solved ? 'solved' : 'not solved'}</td><td>${Math.round(x.secs / 60)} min</td></tr>`).join('')}</tbody></table></div><button class="chip" type="button" id="ivReset" style="margin-top:8px">Clear history</button>` : ''}
+  ${IV.hist.length ? `<h2>Recent attempts</h2><div class="tw"><table class="tbl"><thead><tr><th>Problem</th><th>Your technique</th><th>Topic</th><th>Result</th><th>Time</th></tr></thead><tbody>${IV.hist.slice(-10).reverse().filter(x => BYSLUG[x.slug] && TOPIC[x.topic]).map(x => `<tr><td><a href="#p-${BYSLUG[x.slug].slug}">${BYSLUG[x.slug].num}. ${esc(BYSLUG[x.slug].title)}</a></td><td>${esc(x.chosen === 'unsure' ? 'Not sure' : TOPIC[x.chosen] ? TOPIC[x.chosen].n : x.chosen)}</td><td>${esc(TOPIC[x.topic].n)}</td><td>${x.ok ? '✓ technique' : '✗ technique'} · ${x.solved ? 'solved' : 'not solved'}</td><td>${Math.round(Number(x.secs) / 60) || 0} min</td></tr>`).join('')}</tbody></table></div><button class="chip" type="button" id="ivReset" style="margin-top:8px">Clear history</button>` : ''}
   <p class="muted" style="font-size:14px;margin-top:14px">Pool: ${pool.length} problem${pool.length === 1 ? '' : 's'} match your settings. The bank assigns each problem one primary topic; if your approach is different but valid, mark it as correct.</p>`;
 }
 function ivRender() {
@@ -613,15 +613,15 @@ function ivRender() {
     ['ivPool', 'ivDiff', 'ivTiers', 'ivPrem'].forEach(id => $(id).addEventListener('change', () => { save(); route(); }));
     $('ivStart').addEventListener('click', () => { save(); const pool = ivPool(); if (!pool.length) { $('ivMsg').textContent = IVF.pool === 'studied' ? 'No problems yet: solve one problem in a topic first, or choose “All topics”.' : 'No problems match these settings.'; return; }
       const recent = new Set(IV.hist.slice(-15).map(x => x.slug)); const fresh = pool.filter(p => !recent.has(p.slug)); const src = fresh.length ? fresh : pool;
-      IVS.p = src[Math.floor(Math.random() * src.length)]; IVS.phase = 'choose'; IVS.chosen = null; IVS.limit = ({ Easy: 15, Medium: 25, Hard: 40 })[IVS.p.diff] * 60; IVS.left = IVS.limit; IVS.t0 = Date.now(); IVS.paused = false; ivRender(); });
+      IVS.p = src[Math.floor(Math.random() * src.length)]; IVS.phase = 'choose'; IVS.chosen = null; IVS.limit = ({ Easy: 15, Medium: 25, Hard: 40 })[IVS.p.diff] * 60; IVS.left = IVS.limit; IVS.t0 = Date.now(); IVS.end = Date.now() + IVS.limit * 1000; IVS.paused = false; ivRender(); });
     return; }
   const p = IVS.p, mmss = s => `${s < 0 ? '−' : ''}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, '0')}`;
-  const head = `<div class="filters" style="justify-content:space-between"><div><div class="muted" style="font-size:14px">${p.diff} · topic hidden</div><div style="font-size:21px;font-weight:700"><a href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener">${p.num}. ${esc(p.title)}</a></div></div><div style="text-align:right"><div class="muted" style="font-size:13px">Time left</div><div id="ivClock" style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace">${mmss(IVS.left)}</div><button class="chip" type="button" id="ivPause">${IVS.paused ? 'Resume' : 'Pause'}</button></div></div>`;
+  const head = `<div class="filters" style="justify-content:space-between"><div><div class="muted" style="font-size:14px">${p.diff} · topic hidden</div><div style="font-size:21px;font-weight:700"><a href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener">${p.num}. ${esc(p.title)}</a></div></div><div style="text-align:right"><div class="muted" style="font-size:13px">Time left</div><div id="ivClock" style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace">${mmss(IVS.left)}</div><button class="chip" type="button" id="ivPause">${IVS.paused ? 'Resume' : 'Pause'}</button> <button class="chip" type="button" id="ivSkip" title="Leave this problem without recording it">Skip</button></div></div>`;
   if (IVS.phase === 'choose') {
     box.innerHTML = head + `<h3 style="margin-top:12px">Step 1: before coding, which technique fits?</h3><p class="muted" style="margin:0 0 8px">Read the problem on LeetCode, then decide within the first few minutes, the way you would aloud in an interview.</p><div class="filters">${TECH.map(t => `<button class="chip" type="button" data-tech="${t.id}">${esc(t.n)}</button>`).join('')}<button class="chip" type="button" data-tech="unsure">Not sure</button></div>`;
   } else if (IVS.phase === 'reveal') {
     const t = TOPIC[p.topic], ok = IVS.chosen === p.topic, fam = famOf(p.slug);
-    box.innerHTML = head + `<div class="result" style="border:2px solid ${ok ? 'var(--good)' : 'var(--p2)'};border-radius:14px;padding:12px 14px;margin-top:12px"><b>${ok ? 'Right technique.' : IVS.chosen === 'unsure' ? 'The intended technique:' : 'Not the intended technique.'}</b> This problem is filed under <a href="#t-${t.id}">${esc(t.n)}</a>${fam ? ` (strategy map: ${esc(fam)})` : ''}.
+    box.innerHTML = head + `<div class="result" style="border:2px solid ${ok ? 'var(--good)' : 'var(--p2)'};border-radius:14px;padding:12px 14px;margin-top:12px"><b>${ok ? 'Right technique.' : IVS.chosen === 'unsure' ? 'The intended technique:' : 'Not the intended technique.'}</b> This problem is filed under <a href="#t-${t.id}">${esc(t.n)}</a>${(so => so ? `. Strategy: <b>${esc(so.st.n)}</b>` : '')(stratOf(p))}. <a href="#p-${p.slug}">Open the explanation and animation</a> after you have tried it.
       ${ok ? '' : `<div style="margin-top:6px"><b>Signals to look for:</b> ${t.sig.map(esc).join('; ')}.</div>${t.lab ? `<div style="margin-top:6px"><a href="${t.lab}">Open the ${esc(t.n.toLowerCase())} lab</a></div>` : ''}`}
       ${!ok && IVS.chosen !== 'unsure' ? `<div style="margin-top:8px"><button class="chip" type="button" id="ivAlsoOk">My approach is different but valid</button></div>` : ''}</div>
       <h3 style="margin-top:14px">Step 2: solve it, then record the result</h3><div class="filters"><button class="chip primary" type="button" data-res="1">Solved within time</button><button class="chip" type="button" data-res="0">Not solved</button></div>`;
@@ -632,8 +632,9 @@ function ivRender() {
     IV.hist.push({ slug: p.slug, num: p.num, title: p.title, topic: p.topic, chosen: IVS.override ? p.topic : IVS.chosen, ok: IVS.chosen === p.topic, solved: solvedIt, secs, d: today() }); IV.hist = IV.hist.slice(-200); store.set(IVK, IV);
     if (solvedIt) { const s2 = PROG[p.slug] || {}; if (!s2.s) { s2.s = true; s2.d = today(); PROG[p.slug] = s2; store.set('dsa.p', PROG); } }
     IVS.phase = 'setup'; IVS.override = false; route(); }));
-  $('ivPause').addEventListener('click', () => { IVS.paused = !IVS.paused; ivRender(); });
-  IVS.timer = setInterval(() => { if (IVS.paused) return; IVS.left--; const c = $('ivClock'); if (!c) { clearInterval(IVS.timer); return; } c.textContent = mmss(IVS.left); c.style.color = IVS.left < 0 ? 'var(--bad)' : ''; }, 1000);
+  $('ivPause').addEventListener('click', () => { IVS.paused = !IVS.paused; if (!IVS.paused) IVS.end = Date.now() + IVS.left * 1000; ivRender(); });
+  $('ivSkip').addEventListener('click', () => { IVS.phase = 'setup'; IVS.override = false; route(); });
+  IVS.timer = setInterval(() => { if (IVS.paused) return; IVS.left = Math.round((IVS.end - Date.now()) / 1000); const c = $('ivClock'); if (!c) { clearInterval(IVS.timer); return; } c.textContent = mmss(IVS.left); c.style.color = IVS.left < 0 ? 'var(--bad)' : ''; }, 1000);
 }
 
 /* ---------------- backup ---------------- */
