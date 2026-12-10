@@ -97,7 +97,8 @@ function textIssues(label, t, maxWords) {
 
 function loadProblems(ctx, only) {
   const dir = path.join(ROOT, 'js/problems');
-  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
+  let files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
+  if (only) files = files.filter(f => only.includes(f));   // one file: do not load its siblings, another author may be mid-write
   const owner = {}, issues = [];
   for (const f of files) {
     const before = new Set(Object.keys(vm.runInContext('DSA.problems', ctx)));
