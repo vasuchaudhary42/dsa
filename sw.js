@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you deploy changed files.
-const VERSION = 'dsa-v6';
+const VERSION = 'dsa-v7';
 const FILES = [
   "./",
   "index.html",
