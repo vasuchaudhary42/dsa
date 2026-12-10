@@ -218,7 +218,7 @@ DSA.problem({
     const top = () => (heap.a.length ? heap.a[0] : null), fm = e => `size ${e[0]}, end ${e[1]}`, tp = () => `(${fm(top())})`;
     const show = (cur, mark) => [
       TM(sorted ? 'intervals, sorted by start' : 'intervals', iv.map((x, k) => ({ a: x[0], b: x[1], c: k === cur ? 'on' : st[k] === 'in' ? 'sel' : st[k] === 'gone' ? 'pre' : '', lab: `${iv2(x)} size ${x[1] - x[0] + 1}${st[k] === 'in' ? ', in heap' : st[k] === 'gone' ? ', removed' : ''}` })), lo, hi, mark),
-      A(pos === -2 ? 'queries, as given' : 'queries, sorted', order.map(o => o[0]), { cls: x => (x === pos ? 'on' : x < pos ? 'pre' : ''), ptrs: pos >= 0 ? [{ n: 'q', i: pos, c: 'p1' }] : [] }),
+      A(pos === -2 ? 'queries, as given' : 'queries, sorted', order.map(o => o[0]), { cls: x => (x === pos ? 'on' : x < pos ? 'pre' : ''), ptrs: pos >= 0 && pos < order.length ? [{ n: 'q', i: pos, c: 'p1' }] : [] }),
       L('heap, top first', heap.a.map(fm)),
       A('ans, at the original positions', ans, { cls: x => (done.has(x) ? 'hit' : '') }),
     ];

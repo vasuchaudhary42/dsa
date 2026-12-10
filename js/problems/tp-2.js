@@ -40,7 +40,7 @@ DSA.problem({
   call: (f, d) => f(d.s),
   presets: [{ s: 'IceCreAm' }, { s: 'leetcode' }, { s: 'rhythm' }],
   gen: () => { const n = 2 + Math.floor(Math.random() * 7); let s = ''; for (let i = 0; i < n; i++) s += pick('aeiouAEOUbcdkmtxzR'.split('')); return { s }; },
-  tests: [[{ s: 'IceCreAm' }, 'AceCreIm'], [{ s: 'leetcode' }, 'leotcede'], [{ s: 'hello' }, 'holle'], [{ s: 'xyz' }, 'xyz'], [{ s: 'a' }, 'a'], [{ s: 'aA' }, 'Aa'], [{ s: 'Ua,e!' }, 'ea,U!']],
+  tests: [[{ s: 'IceCreAm' }, 'AceCreIm'], [{ s: 'leetcode' }, 'leotcede'], [{ s: 'hello' }, 'holle'], [{ s: 'xyz' }, 'xyz'], [{ s: 'a' }, 'a'], [{ s: '' }, ''], [{ s: 'aA' }, 'Aa'], [{ s: 'Ua,e!' }, 'ea,U!']],
   brute: d => { const v = d.s.match(/[aeiou]/gi) || []; return d.s.replace(/[aeiou]/gi, () => v.pop()); },
   run(d) {
     const a = d.s.split(''), n = a.length, F = [], s = rec(F), V = new Set('aeiouAEIOU'), q = asker(4);
@@ -120,7 +120,7 @@ DSA.problem({
         if (sum > nums[k]) {
           const add = r - l;
           s(7, `${nums[l]} + ${nums[r]} = ${sum} is more than ${nums[k]}. ${add === 1 ? `Index ${l} is the only partner left of index ${r}.` : `So every index from ${l} to ${r - 1} also works with index ${r}.`}`, show(true), vars(),
-            q({ q: `${nums[l]} + ${nums[r]} is more than ${nums[k]}, with l = ${l} and r = ${r}. How many triangles does this prove?`, right: String(add), wrong: others(add, [1, add + 1, add - 1, 0, 2]) }));
+            q({ q: `The longest side is ${nums[k]} at index ${k}. ${nums[l]} + ${nums[r]} is more than it, with l = ${l} and r = ${r}. How many triangles does this prove?`, right: String(add), wrong: others(add, [1, add + 1, add - 1, 0, 2]) }));
           count += add; r--;
           s(9, `Added r − l = ${add}, so count = ${count}. All pairs ending at index ${r + 1} are done, and r moves left to ${r}.`, show(false), vars());
         } else {
@@ -219,7 +219,7 @@ DSA.problem({
   call: (f, d) => f(d.nums),
   presets: [{ nums: [-4, -1, 0, 3, 10] }, { nums: [-7, -3, 2, 3, 11] }, { nums: [-5, -3, -2, -1] }],
   gen: () => ({ nums: asc(R(1 + Math.floor(Math.random() * 7), -9, 9)) }),
-  tests: [[{ nums: [-4, -1, 0, 3, 10] }, [0, 1, 9, 16, 100]], [{ nums: [-7, -3, 2, 3, 11] }, [4, 9, 9, 49, 121]], [{ nums: [-3, -2] }, [4, 9]], [{ nums: [5] }, [25]], [{ nums: [-2, -2, 0, 2] }, [0, 4, 4, 4]], [{ nums: [0] }, [0]]],
+  tests: [[{ nums: [-4, -1, 0, 3, 10] }, [0, 1, 9, 16, 100]], [{ nums: [-7, -3, 2, 3, 11] }, [4, 9, 9, 49, 121]], [{ nums: [-3, -2] }, [4, 9]], [{ nums: [5] }, [25]], [{ nums: [-2, -2, 0, 2] }, [0, 4, 4, 4]], [{ nums: [0] }, [0]], [{ nums: [] }, []], [{ nums: [-3, 3] }, [9, 9]]],
   brute: d => d.nums.map(x => x * x).sort((a, b) => a - b),
   run(d) {
     const nums = d.nums.slice(), n = nums.length, F = [], s = rec(F), q = asker(3), out = new Array(n).fill('·');
@@ -335,7 +335,7 @@ DSA.problem({
   call: (f, d) => f(d.nums, d.target),
   presets: [{ nums: [-1, 1, 2, 3, 1], target: 2 }, { nums: [-6, 2, 5, -2, -7, -1, 3], target: -2 }, { nums: [4, 5, 6], target: 3 }],
   gen: () => ({ nums: R(1 + Math.floor(Math.random() * 7), -6, 6), target: Math.floor(Math.random() * 13) - 6 }),
-  tests: [[{ nums: [-1, 1, 2, 3, 1], target: 2 }, 3], [{ nums: [-6, 2, 5, -2, -7, -1, 3], target: -2 }, 10], [{ nums: [3, 3], target: 6 }, 0], [{ nums: [1, 2], target: 4 }, 1], [{ nums: [1], target: 5 }, 0], [{ nums: [1, 1, 1], target: 3 }, 3], [{ nums: [-2, -2], target: -4 }, 0]],
+  tests: [[{ nums: [-1, 1, 2, 3, 1], target: 2 }, 3], [{ nums: [-6, 2, 5, -2, -7, -1, 3], target: -2 }, 10], [{ nums: [3, 3], target: 6 }, 0], [{ nums: [1, 2], target: 4 }, 1], [{ nums: [1], target: 5 }, 0], [{ nums: [1, 1, 1], target: 3 }, 3], [{ nums: [-2, -2], target: -4 }, 0], [{ nums: [], target: 1 }, 0], [{ nums: [-3, -1, 0, 4], target: 1 }, 3]],
   brute: d => { let c = 0; d.nums.forEach((x, i) => d.nums.forEach((y, j) => { if (i < j && x + y < d.target) c++; })); return c; },
   run(d) {
     const nums = asc(d.nums), n = nums.length, target = d.target, F = [], s = rec(F), q = asker(3);
@@ -353,12 +353,12 @@ DSA.problem({
         count += add; l++;
         s(7, `Added r − l = ${add}, so count = ${count}. All pairs with index ${l - 1} are counted, and l moves right to ${l}.`, show(false), vars());
       } else {
-        s(5, `${x} + ${y} = ${sum} is not less than ${target}. ${x} is the smallest value left, so ${y} fails with all of them.`, show(false), vars());
+        s(5, `${x} + ${y} = ${sum} is not less than ${target}. The ${x} at l is the smallest value left, so the ${y} at index ${r} fails with every partner.`, show(false), vars());
         r--;
         s(9, `The value at index ${r + 1} can be in no more pairs. r moves left to ${r}.`, show(false), vars());
       }
     }
-    s(12, `l and r have met. ${count} pair${count === 1 ? '' : 's'} add up to less than ${target}.`, [A('nums (sorted)', nums, { cls: () => 'pre' })], [['count', count]], { end: true });
+    s(12, `l is no longer left of r, so no pair is left to test. ${count} pair${count === 1 ? '' : 's'} add up to less than ${target}.`, [A('nums (sorted)', nums, { cls: () => 'pre' })], [['count', count]], { end: true });
     F.res = count; return F;
   },
 });

@@ -20,7 +20,7 @@ const pairWalk = (F, X, Y, o) => {
     const fail1 = m1.has(a) && m1.get(a) !== b, fail2 = !fail1 && m2.has(b) && m2.get(b) !== a;
     const opts = ['Go on: the pair fits both maps', `Return false: ${q(a)} already has another ${o.k2}`, `Return false: ${q(b)} already belongs to another ${o.k1}`];
     const right = opts[fail1 ? 1 : fail2 ? 2 : 0];
-    const ask = i >= 3 && !fail1 && !fail2 && !m1.has(a) ? {} : { ask: { q: `${o.m1} holds ${m1.size ? pairs(m1).join(', ') : 'nothing'}. The new pair is ${q(a)} with ${q(b)}. What happens?`, right, wrong: opts.filter(x => x !== right) } };
+    const ask = i >= 3 && !fail1 && !fail2 && !m1.has(a) ? {} : { ask: { q: `${o.m1} holds ${m1.size ? pairs(m1).join(', ') : 'nothing'}. ${o.m2} holds ${m2.size ? pairs(m2).join(', ') : 'nothing'}. The new pair is ${q(a)} with ${q(b)}. What happens?`, right, wrong: opts.filter(x => x !== right) } };
     if (fail1) { s(o.ln[1], `${o.m1} says ${q(a)} goes with ${q(m1.get(a))}, but here it meets ${q(b)}. One ${o.k1} cannot have two partners. Return false.`, show(i, true), vars, { end: true, ...ask }); return false; }
     if (fail2) { s(o.ln[2], `${q(a)} is new in ${o.m1}. But ${o.m2} says the ${o.k2} ${q(b)} already belongs to the ${o.k1} ${q(m2.get(b))}. Two different ${o.p1} cannot share one ${o.k2}. Return false.`, show(i, true), vars, { end: true, ...ask }); return false; }
     const known = m1.has(a);
@@ -64,7 +64,7 @@ DSA.problem({
     const to = pick([['x', 'y', 'z'], ['b', 'c', 'a'], ['c', 'c', 'a'], ['a', 'b', 'c']]);
     return { s, t: s.split('').map(ch => to[ch.charCodeAt(0) - 97]).join('') };
   },
-  tests: [[{ s: 'egg', t: 'add' }, true], [{ s: 'foo', t: 'bar' }, false], [{ s: 'paper', t: 'title' }, true], [{ s: 'badc', t: 'baba' }, false], [{ s: 'a', t: 'a' }, true], [{ s: 'ab', t: 'aa' }, false]],
+  tests: [[{ s: 'egg', t: 'add' }, true], [{ s: 'foo', t: 'bar' }, false], [{ s: 'paper', t: 'title' }, true], [{ s: 'badc', t: 'baba' }, false], [{ s: 'a', t: 'a' }, true], [{ s: 'ab', t: 'aa' }, false], [{ s: 'aa', t: 'ab' }, false], [{ s: '13', t: '42' }, true]],
   // Slow and independent: replace every character by the index of its first appearance and compare the two shapes.
   brute: d => { const shape = w => w.split('').map(ch => w.indexOf(ch)).join(','); return shape(d.s) === shape(d.t); },
   run(d) {
@@ -352,7 +352,7 @@ DSA.problem({
   idea: 'Swapping positions makes order free, so a word is only its letter counts. Exchanging two letters swaps their two counts, so counts can move between letters that are present. Nothing else can change: not the letters in use, and not the collection of count values.',
   steps: ['If the lengths differ, return false.', 'Count the letters of each word in an array of 26.', 'If some letter is used by one word only, return false.', 'Sort both arrays of counts.', 'If the sorted arrays differ at any place, return false. Otherwise return true.'],
   cx: 'O(n) time for counting. Sorting 26 numbers is constant work. O(1) extra space.',
-  traps: ['Comparing only the sorted counts. "aab" and "ccd" have the same counts, but the second move cannot create a new letter.', 'Comparing the counts letter by letter. "aab" and "abb" are close: exchange a and b.', 'Sorting counts with a plain sort. JavaScript then sorts them as text, so 10 comes before 9.'],
+  traps: ['Comparing only the sorted counts. "aab" and "ccd" have the same counts, but the second move cannot create a new letter.', 'Comparing the counts letter by letter. "aab" and "abb" are close: exchange a and b.', 'Comparing only which letters are used. "aabb" and "abbb" use the same letters, but the counts 2, 2 can never become 1, 3.'],
   follow: 'If asked for the fewest moves, that is a much harder question and is not expected here. A common small follow-up is to do it without sorting: count how many letters have each count.',
   fn: 'closeStrings',
   code: [
@@ -378,7 +378,7 @@ DSA.problem({
     const m = r < 0.55 ? 1 + Math.floor(Math.random() * 6) : n;
     return { word1, word2: Array.from({ length: m }, () => pick(['a', 'b', 'c', 'd'])).join('') };
   },
-  tests: [[{ word1: 'abc', word2: 'bca' }, true], [{ word1: 'a', word2: 'aa' }, false], [{ word1: 'cabbba', word2: 'abbccc' }, true], [{ word1: 'a', word2: 'a' }, true], [{ word1: 'uau', word2: 'ssx' }, false], [{ word1: 'aab', word2: 'ccd' }, false], [{ word1: 'aabb', word2: 'abbb' }, false]],
+  tests: [[{ word1: 'abc', word2: 'bca' }, true], [{ word1: 'a', word2: 'aa' }, false], [{ word1: 'cabbba', word2: 'abbccc' }, true], [{ word1: 'a', word2: 'a' }, true], [{ word1: 'uau', word2: 'ssx' }, false], [{ word1: 'aab', word2: 'ccd' }, false], [{ word1: 'aabb', word2: 'abbb' }, false], [{ word1: 'abbzzca', word2: 'babzzcz' }, false], [{ word1: 'aab', word2: 'abb' }, true]],
   // Slow and independent: really try the two moves. Search every word that can be reached from word1.
   brute: d => {
     if (d.word1.length !== d.word2.length) return false;

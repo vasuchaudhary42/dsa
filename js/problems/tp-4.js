@@ -15,7 +15,7 @@ DSA.problem({
   idea: 'A group of size 1 takes one cell, and a bigger group takes at most as many cells as it has. So the write pointer is never ahead of the read pointer. Nothing is overwritten before it has been read.',
   steps: ['Set w = 0 for writing and r = 0 for reading.', 'Remember the character at r. Move r right while it sees the same character, and count.', 'Write the character at w and move w.', 'If the count is above 1, write its digits one by one.', 'Repeat until r reaches the end. Return w.'],
   cx: 'O(n) time, O(1) extra space.',
-  traps: ['Writing a count of 1. A single character stays alone: "a", not "a1".', 'Writing a count such as 12 into one cell. Each digit needs its own cell.', 'Returning the array. The judge wants the new length and then reads that many cells.'],
+  traps: ['Writing a count of 1. A single character stays alone: "a", not "a1".', 'Writing a count such as 12 into one cell. Each digit needs its own cell.', 'Returning the array. The judge wants the new length and then reads that many cells. This page shows those cells as a string.'],
   follow: 'They may ask for the opposite direction: decode "a2b12" back to the long form. That cannot be done in place, because the output is longer than the input.',
   fn: 'compress',
   code: [
@@ -65,7 +65,7 @@ DSA.problem({
   ask: 'Count the different pairs of values in an array whose difference is exactly k. A pair of values counts once, even if the array holds many copies of them.',
   signals: ['Pairs with a fixed difference, and the order of the array does not matter.', 'Equal pairs must be counted once, so copies need care.'],
   hints: ['The positions do not matter here. What becomes easy if the values are in sorted order?', 'After sorting, keep two pointers with i behind j. A gap that is too small needs a bigger right value.', 'Sort. If the gap is below k, move j. If it is above k, move i. If it equals k, count one pair and move i past all copies of its value.'],
-  idea: 'In sorted order, moving j makes the gap bigger and moving i makes it smaller. So each move goes toward k and no pair is missed. Moving i past its copies after a match makes sure each value starts only one pair.',
+  idea: 'In sorted order, a later j gives a bigger gap and a later i gives a smaller one. If the gap is too small, no earlier j can fit this i, so j moves. If it is too big, no later j can fit this i, so i moves. After a match, i skips its copies, so each value starts one pair only.',
   steps: ['Sort the array.', 'Set i = 0 and j = 1.', 'If i and j are the same index, or the gap is below k, move j.', 'If the gap is above k, move i.', 'If the gap equals k, count it. Then move i until its value changes.', 'Stop when a pointer leaves the array.'],
   cx: 'O(n log n) time for the sort. The two pointers add O(n). Extra space is O(1) besides the sort.',
   traps: ['Letting i and j stand on the same index when k is 0. One value alone is not a pair.', 'Counting the same pair again for every copy. Skip the copies of nums[i] after a match.', 'Using the opposite-ends pattern. Here both pointers move right, because the target is a gap and not a sum.'],
@@ -162,16 +162,16 @@ DSA.problem({
       const tail = a.slice(i + 1);
       s(4, `${a[i]} at index ${i} is smaller than ${a[i + 1]}. This is the first dip from the right. ${tail.length > 1 ? 'The tail [' + tail.join(', ') + '] never rises from left to right.' : 'The tail is only [' + tail[0] + '].'}`, show(), [['i', i]]);
       j = n - 1;
-      s(5, `j starts at the last index, ${j}. It looks for a value bigger than ${a[i]}.`, show(), [['i', i], ['j', j]]);
       let want = n - 1; while (a[want] <= a[i]) want--;
       const opts = [...new Set([n - 1, i + 1].filter(x => x !== want).map(x => `${a[x]} at index ${x}`))];
+      s(5, `j starts at the last index, ${j}. It looks for the first value from the right that is bigger than ${a[i]}.`, show(), [['i', i], ['j', j]], { ask: { q: `The dip is ${a[i]} at index ${i}. Which value of the tail [${tail.join(', ')}] will be swapped with it?`, right: `${a[want]} at index ${want}`, wrong: opts.concat(['None: no swap is needed']) } });
       while (a[j] <= a[i]) { j--; s(6, `${a[j + 1]} at index ${j + 1} is not bigger than ${a[i]}, so j moves to index ${j}.`, show(), [['i', i], ['j', j]]); }
       const vi = a[i], vj = a[j];
       [a[i], a[j]] = [a[j], a[i]];
-      s(7, `${vj} at index ${j} is the smallest value in the tail that is bigger than ${vi}. Swap them.${tail.length > 1 ? ' The tail still never rises.' : ''}`, show(), [['i', i], ['j', j]], { ask: { q: `The dip is ${vi} at index ${i}. Which value of the tail [${tail.join(', ')}] is swapped with it?`, right: `${vj} at index ${want}`, wrong: opts.concat(['None: no swap is needed']) } });
+      s(7, `${vj} at index ${j} is the smallest value in the tail that is bigger than ${vi}. Swap them.${tail.length > 1 ? ' The tail still never rises.' : ''}`, show(), [['i', i], ['j', j]]);
     } else s(4, 'i went past the left end, so there is no dip. The array never rises from left to right: it is the largest arrangement. No swap.', show(), [['i', i]], { ask: { q: 'No dip was found. What does the code do next?', right: 'Reverse the whole array', wrong: ['Return the array unchanged', 'Swap the first and last value only'] } });
     j = -1; stage = 2; lo = i + 1; hi = n - 1;
-    s(9, lo < hi ? `Reverse the tail from index ${lo} to ${hi}. It goes from large to small now, so the reversed tail is its smallest order.` : `The tail from index ${lo} has ${lo > hi ? 'no values' : 'one value'}, so there is nothing to reverse.`, show(), [['lo', lo], ['hi', hi]]);
+    s(9, lo < hi ? `Reverse ${i < 0 ? 'the whole array' : 'the tail'}, from index ${lo} to ${hi}. It never rises from left to right, so reversed it is in its smallest order.` : `The tail from index ${lo} has ${lo > hi ? 'no values' : 'one value'}, so there is nothing to reverse.`, show(), [['lo', lo], ['hi', hi]]);
     while (lo < hi) {
       [a[lo], a[hi]] = [a[hi], a[lo]];
       const p = lo, q = hi; lo++; hi--;
@@ -188,7 +188,7 @@ DSA.problem({
   ask: 'Two arrays are sorted going up. The first has m real values and then n empty places at its end. Merge the n values of the second array into the first, so that it is sorted.',
   signals: ['Two sorted inputs, and the output must go into one of them.', 'The free space is at the end, which points to filling from the back.'],
   hints: ['Merging from the front would overwrite values of nums1 that you still need. Where is the free space?', 'The largest value of all is at the end of one of the two arrays. Its final place is the last cell of nums1.', 'Use three pointers from the right: i on the real part of nums1, j on nums2 and w on the cell to fill. Write the larger value at w.'],
-  idea: 'The free cells are at the back, so the merge runs from the largest value down. The write pointer w is always at or after i, so no unread value of nums1 is lost. When nums2 is used up, the rest of nums1 is already in place.',
+  idea: 'The free cells are at the back, so the merge runs from the largest value down. The write pointer w is always j + 1 places after i, so it never passes an unread value of nums1. When nums2 is used up, the rest of nums1 is already in place.',
   steps: ['Set i = m − 1, j = n − 1 and w = m + n − 1.', 'While j ≥ 0: if i ≥ 0 and nums1[i] is bigger than nums2[j], copy nums1[i] to w and move i left.', 'Otherwise copy nums2[j] to w and move j left.', 'Move w left after every copy.'],
   cx: 'O(m + n) time, O(1) extra space.',
   traps: ['Merging from the front. It overwrites values of nums1 before they are read.', 'Looping while i ≥ 0. The loop must run until nums2 is empty; what is left of nums1 is already in place.', 'Reading nums1[i] when i is −1. Check i ≥ 0 first.'],
@@ -207,13 +207,13 @@ DSA.problem({
   call: (f, d) => f(d.nums1, d.m, d.nums2, d.n),
   presets: [{ nums1: [1, 2, 3, 0, 0, 0], m: 3, nums2: [2, 5, 6], n: 3 }, { nums1: [4, 5, 6, 0, 0], m: 3, nums2: [1, 2], n: 2 }, { nums1: [0], m: 0, nums2: [1], n: 1 }],
   gen: () => { const m = Math.floor(Math.random() * 5), n = Math.floor(Math.random() * 4) + (m ? 0 : 1), up = k => R(k, 1, 9).sort((x, y) => x - y); return { nums1: up(m).concat(Array(n).fill(0)), m, nums2: up(n), n }; },
-  tests: [[{ nums1: [1, 2, 3, 0, 0, 0], m: 3, nums2: [2, 5, 6], n: 3 }, [1, 2, 2, 3, 5, 6]], [{ nums1: [1], m: 1, nums2: [], n: 0 }, [1]], [{ nums1: [0], m: 0, nums2: [1], n: 1 }, [1]], [{ nums1: [4, 5, 6, 0, 0], m: 3, nums2: [1, 2], n: 2 }, [1, 2, 4, 5, 6]], [{ nums1: [-3, -1, 0, 0], m: 2, nums2: [-2, 0], n: 2 }, [-3, -2, -1, 0]]],
+  tests: [[{ nums1: [1, 2, 3, 0, 0, 0], m: 3, nums2: [2, 5, 6], n: 3 }, [1, 2, 2, 3, 5, 6]], [{ nums1: [1], m: 1, nums2: [], n: 0 }, [1]], [{ nums1: [0], m: 0, nums2: [1], n: 1 }, [1]], [{ nums1: [4, 5, 6, 0, 0], m: 3, nums2: [1, 2], n: 2 }, [1, 2, 4, 5, 6]], [{ nums1: [-3, -1, 0, 0], m: 2, nums2: [-2, 0], n: 2 }, [-3, -2, -1, 0]], [{ nums1: [2, 2, 0, 0], m: 2, nums2: [2, 2], n: 2 }, [2, 2, 2, 2]], [{ nums1: [0, 0, 0], m: 0, nums2: [1, 3, 5], n: 3 }, [1, 3, 5]]],
   brute: d => d.nums1.slice(0, d.m).concat(d.nums2.slice(0, d.n)).sort((x, y) => x - y),
   run(d) {
     const a = d.nums1.slice(), b = d.nums2, m = d.m, n = d.n, F = [], s = rec(F); let i = m - 1, j = n - 1, w = m + n - 1;
     const show = () => [row('nums1', a, { cls: x => (x > w ? 'hit' : x === i ? 'on' : x > i ? 'out' : ''), ptrs: [{ n: 'i', i, c: 'p1' }, { n: 'w', i: w, c: 'p3' }] }), row('nums2', b, { cls: x => (x === j ? 'on' : x > j ? 'pre' : ''), ptrs: [{ n: 'j', i: j, c: 'p2' }] })];
     const vars = () => [['i', i], ['j', j], ['w', w]];
-    s(2, `i is on the last real value of nums1, ${n ? 'j on the last value of nums2, ' : ''}w on the last cell.${n ? ' The marked cells after i are free.' : ''}${m ? '' : ' nums1 has no real values, so i is −1.'}${n ? '' : ' nums2 has no values, so j is −1.'}`, show(), vars());
+    s(2, `${m ? 'i is on the last real value of nums1' : 'nums1 has no real values, so i is −1'}. ${n ? 'j is on the last value of nums2' : 'nums2 has no values, so j is −1'}. w is on the last cell of nums1.${m && n ? ' The marked cells after i are free.' : ''}`, show(), vars());
     if (j < 0) s(3, 'nums2 is empty, so j is −1 and the loop does not run. nums1 is already the answer.', show(), vars(), { ask: { q: 'nums2 has no values. What must change in nums1?', right: 'Nothing', wrong: ['It must be sorted again', 'Its values move one cell right'] } });
     let shown = 0;
     while (j >= 0) {
@@ -302,7 +302,7 @@ DSA.problem({
   call: (f, d) => f(d.word1, d.word2),
   presets: [{ word1: 'abc', word2: 'pqrst' }, { word1: 'abcd', word2: 'pq' }, { word1: 'ab', word2: 'xy' }],
   gen: () => { const str = (n, set) => Array.from({ length: n }, () => pick(set)).join(''); return { word1: str(1 + Math.floor(Math.random() * 5), ['a', 'b', 'c', 'd']), word2: str(1 + Math.floor(Math.random() * 5), ['p', 'q', 'r', 's']) }; },
-  tests: [[{ word1: 'abc', word2: 'pqr' }, 'apbqcr'], [{ word1: 'ab', word2: 'pqrs' }, 'apbqrs'], [{ word1: 'abcd', word2: 'pq' }, 'apbqcd'], [{ word1: 'a', word2: 'b' }, 'ab'], [{ word1: '', word2: 'xy' }, 'xy']],
+  tests: [[{ word1: 'abc', word2: 'pqr' }, 'apbqcr'], [{ word1: 'ab', word2: 'pqrs' }, 'apbqrs'], [{ word1: 'abcd', word2: 'pq' }, 'apbqcd'], [{ word1: 'a', word2: 'b' }, 'ab'], [{ word1: '', word2: 'xy' }, 'xy'], [{ word1: 'xyz', word2: '' }, 'xyz'], [{ word1: '', word2: '' }, '']],
   brute: d => Array.from({ length: Math.max(d.word1.length, d.word2.length) }, (_, k) => d.word1.charAt(k) + d.word2.charAt(k)).join(''),
   run(d) {
     const a = d.word1, b = d.word2, F = [], s = rec(F), out = []; let i = 0, j = 0;

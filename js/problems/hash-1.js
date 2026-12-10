@@ -73,7 +73,7 @@ DSA.problem({
   idea: 'For the value at index i, the nearest earlier copy gives the smallest gap. The map always holds that nearest copy, because each visit overwrites the older index. So one lookup per value tests the best possible partner.',
   steps: ['Make an empty map from value to its latest index.', 'For each index i, read the value x.', 'If x is in the map and i minus its stored index is at most k, return true.', 'Otherwise store i as the latest index of x.', 'If the walk ends, return false.'],
   cx: 'O(n) time, O(n) space for the map.',
-  traps: ['Keeping the first index of a value instead of the latest. In [1, 0, 0, 1, 1] with k = 1 the first 1 is too far, but the second is close.', 'Writing < k instead of <= k. A gap of exactly k is allowed.', 'Comparing the values with k. The limit is on the indexes.'],
+  traps: ['Keeping the first index of a value instead of the latest. Take [1, 0, 1, 1] with k = 1. The last 1 is too far from index 0, but index 2 is right next to it.', 'Writing < k instead of <= k. A gap of exactly k is allowed.', 'Comparing the values with k. The limit is on the indexes.'],
   follow: 'A second way keeps a set of only the last k values, a sliding window. It uses O(k) space, which is better when k is small.',
   fn: 'containsNearbyDuplicate',
   code: [
@@ -154,7 +154,7 @@ DSA.problem({
     for (let x = 0; x < S.length; x++) { const ch = S[x]; count[ch] = (count[ch] || 0) + 1; s(4, `Letter "${ch}" of s: its count goes up to ${count[ch]}.`, show(x, -1, ch), [['ch', ch], ['count', count[ch]]]); }
     for (let x = 0; x < T.length; x++) {
       const ch = T[x], c = count[ch] || 0;
-      const ask = x < 4 || c === 0 ? { ask: { q: `t gives the letter "${ch}". Its count is ${c}. What happens?`, right: c === 0 ? 'Return false: s has no such letter left' : 'Subtract 1 and go on', wrong: [c === 0 ? 'Subtract 1 and go on' : 'Return false: s has no such letter left'] } } : {};
+      const ask = x < 4 || c === 0 ? { ask: { q: `t gives the letter "${ch}". Look at its count in the table. What happens?`, right: c === 0 ? 'Return false: s has no such letter left' : 'Subtract 1 and go on', wrong: [c === 0 ? 'Subtract 1 and go on' : 'Return false: s has no such letter left'] } } : {};
       if (c === 0) {
         s(7, `Letter "${ch}" of t: its count is 0. s has no "${ch}" left to match it, so they are not anagrams. Return false.`, show(S.length, x, ch, 'bad'), [['ch', ch], ['count', 0]], Object.assign({ end: true }, ask));
         F.res = false; return F;
@@ -306,7 +306,7 @@ DSA.problem({
     if (long) s(3, `All ${M.length} magazine letters are counted. Each bucket now shows how many copies are in stock.`, show(M.length, -1), []);
     for (let x = 0; x < N.length; x++) {
       const ch = N[x], c = count[ch] || 0;
-      const ask = x < 4 || c === 0 ? { ask: { q: `The note needs the letter "${ch}". Its bucket holds ${c}. What happens?`, right: c === 0 ? 'Return false: no copy is left' : 'Take one copy and go on', wrong: [c === 0 ? 'Take one copy and go on' : 'Return false: no copy is left'] } } : {};
+      const ask = x < 4 || c === 0 ? { ask: { q: `The note needs the letter "${ch}". Look at its bucket in the table. What happens?`, right: c === 0 ? 'Return false: no copy is left' : 'Take one copy and go on', wrong: [c === 0 ? 'Take one copy and go on' : 'Return false: no copy is left'] } } : {};
       if (c === 0) {
         s(6, `The note needs "${ch}", but its bucket holds 0. The magazine has no copy left, so the note cannot be written. Return false.`, show(M.length, x, ch, 'bad'), [['ch', ch], ['count', 0]], Object.assign({ end: true }, ask));
         F.res = false; return F;

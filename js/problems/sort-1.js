@@ -197,7 +197,7 @@ DSA.problem({
         const right = `"${shown(ch)}" ${plural(f, 'time')}`;
         const ask = asked++ < 2 ? { ask: { q: `f = ${f}. The next character in bucket ${f} is "${shown(ch)}". What is added to out?`, right, wrong: [`"${shown(ch)}" ${plural(f === 1 ? 2 : 1, 'time')}`].concat(others.length ? others : [`Nothing: bucket ${f} is skipped`]) } } : {};
         out += ch.repeat(f);
-        s(9, `Bucket ${f} holds "${shown(ch)}". Write it ${plural(f, 'time')}: out is now "${out}".`, [bk(f, f), result()], [['f', f], ['ch', shown(ch)], ['out', `"${out}"`]], ask);
+        s(9, `Take "${shown(ch)}" from bucket ${f}. Write it ${plural(f, 'time')}: out is now "${out}".`, [bk(f, f), result()], [['f', f], ['ch', shown(ch)], ['out', `"${out}"`]], ask);
       }
     }
     s(11, `All buckets are read from the largest count down. The answer is "${out}".`, [text(-1, n), counts(null), result()], [['out', `"${out}"`]], { end: true });

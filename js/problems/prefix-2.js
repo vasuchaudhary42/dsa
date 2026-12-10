@@ -190,7 +190,7 @@ DSA.problem({
     for (let i = 0; i < n; i++) {
       out[i] = z(left); done[i] = 1;
       s(5, i === 0 ? 'Nothing is before index 0. A product of no values is 1, so out[0] = 1.' : `Before index ${i} there is ${mul(0, i - 1)}. Its product is ${z(left)}, so out[${i}] = ${z(left)}.`, show(i, 'L'), [['i', i], ['left', z(left)]],
-        i >= 1 && i <= 3 ? { ask: { q: `out[${i}] gets the product of everything before index ${i}. What is written?`, right: String(z(left)), wrong: others(z(left), [z(left * a[i]), a[i], a[i - 1], z(left) + 1]) } } : {});
+        i >= 1 && i <= 3 ? { ask: { q: `out[${i}] gets the product of everything before index ${i}. What is written?`, right: String(z(left)), wrong: others(z(left), [z(left * a[i]), a[i], a[i - 1], z(left) + 1, z(left) - 1]) } } : {});
       const old = left; left *= a[i];
       s(6, `Take nums[${i}] into the running product: ${z(old)} × ${a[i] < 0 ? '(' + a[i] + ')' : a[i]} = ${z(left)}.${i < n - 1 ? ` It is ready for index ${i + 1}.` : ' The first pass is done.'}`, show(i), [['i', i], ['left', z(left)]]);
     }

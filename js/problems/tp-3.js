@@ -92,7 +92,7 @@ DSA.problem({
         s(4, `nums[${r}] = ${a[r]} is not ${val}, so it stays.`, [win(a, w, r, 'out')], [['val', val], ['r', r], ['w', w]], ask);
         a[w] = a[r]; w++;
         s(6, `Wrote ${a[w - 1]} at index ${w - 1}${w - 1 === r ? ', the place it was already in' : ''}. w moves to ${w}.`, [win(a, w, r, 'out')], [['val', val], ['r', r], ['w', w]]);
-      } else s(4, `nums[${r}] = ${a[r]} is val. Skip it. w stays at ${w}, so a later value will overwrite a place like this.`, [win(a, w, r, 'out')], [['val', val], ['r', r], ['w', w]], ask);
+      } else s(4, `nums[${r}] = ${a[r]} is val. Skip it. w stays at ${w}, so the next value that stays is written there.`, [win(a, w, r, 'out')], [['val', val], ['r', r], ['w', w]], ask);
     }
     s(9, w ? `Return w = ${w}. The first ${w === 1 ? 'place holds the one value that stays' : w + ' places hold the values that stay'}: [${a.slice(0, w).join(', ')}].` : `Return w = 0. No value other than ${val} was found.`, [win(a, w, n, 'out'), L('kept', a.slice(0, w))], [['w', w]], { end: true });
     F.res = a.slice(0, w); return F;
@@ -185,7 +185,7 @@ DSA.problem({
   call: (f, d) => { const a = d.nums.slice(), k = f(a); return a.slice(0, k); },
   presets: [{ nums: [1, 1, 1, 2, 2, 3] }, { nums: [0, 0, 1, 1, 1, 1, 2, 3, 3] }, { nums: [5, 5, 5, 5] }],
   gen: () => ({ nums: sortedArr(1 + Math.floor(Math.random() * 9), 0, 3) }),
-  tests: [[{ nums: [1, 1, 1, 2, 2, 3] }, [1, 1, 2, 2, 3]], [{ nums: [0, 0, 1, 1, 1, 1, 2, 3, 3] }, [0, 0, 1, 1, 2, 3, 3]], [{ nums: [4] }, [4]], [{ nums: [2, 2] }, [2, 2]], [{ nums: [6, 6, 6, 6] }, [6, 6]]],
+  tests: [[{ nums: [1, 1, 1, 2, 2, 3] }, [1, 1, 2, 2, 3]], [{ nums: [0, 0, 1, 1, 1, 1, 2, 3, 3] }, [0, 0, 1, 1, 2, 3, 3]], [{ nums: [4] }, [4]], [{ nums: [2, 2] }, [2, 2]], [{ nums: [6, 6, 6, 6] }, [6, 6]], [{ nums: [-2, -2, -2, 0, 0, 0, 0] }, [-2, -2, 0, 0]], [{ nums: [1, 2, 3] }, [1, 2, 3]]],
   // Independent: count the copies of each value, then write each value at most twice.
   brute: d => { const cnt = new Map(); d.nums.forEach(x => cnt.set(x, (cnt.get(x) || 0) + 1)); const out = []; [...cnt.keys()].sort((x, y) => x - y).forEach(x => { for (let k = 0; k < Math.min(2, cnt.get(x)); k++) out.push(x); }); return out; },
   run(d) {
@@ -195,7 +195,7 @@ DSA.problem({
       const keep = w < 2 || a[r] !== a[w - 2];
       const ask = r >= 2 && r <= 7 ? { ask: { q: `nums[${r}] is ${a[r]}. ${w < 2 ? 'Fewer than two values are kept' : 'Two places before w is the value ' + a[w - 2]}. What happens?`, right: keep ? 'Keep it: copy to index w' : 'Skip it: two copies are kept', wrong: [keep ? 'Skip it: two copies are kept' : 'Keep it: copy to index w'] } } : {};
       if (keep) {
-        s(4, w < 2 ? `${w === 0 ? 'No value is' : 'Only 1 value is'} kept so far, so ${a[r]} cannot be a third copy. Keep it.` : `nums[${r}] = ${a[r]} differs from nums[w − 2] = nums[${w - 2}] = ${a[w - 2]}. At most one ${a[r]} is kept, so keep this one.`, [win(a, w, r, 'out')], [['r', r], ['w', w]], ask);
+        s(4, w < 2 ? `w is ${w}, so fewer than two values are kept. nums[${r}] = ${a[r]} cannot be a third copy. Keep it.` : `nums[${r}] = ${a[r]} differs from nums[w − 2] = nums[${w - 2}] = ${a[w - 2]}. At most one ${a[r]} is kept, so keep this one.`, [win(a, w, r, 'out')], [['r', r], ['w', w]], ask);
         a[w] = a[r]; w++;
         s(6, `Wrote ${a[w - 1]} at index ${w - 1}${w - 1 === r ? ', the place it was already in' : ''}. w moves to ${w}.`, [win(a, w, r, 'out')], [['r', r], ['w', w]]);
       } else s(4, `nums[${r}] = ${a[r]} equals nums[w − 2] = nums[${w - 2}] = ${a[w - 2]}. Two copies of ${a[r]} are already kept, so skip it.`, [win(a, w, r, 'out')], [['r', r], ['w', w]], ask);
@@ -210,7 +210,7 @@ DSA.problem({
   ask: 'Move every 0 of an array to the end. The other values keep their order. Change the array itself; do not make a copy.',
   signals: ['One kind of value goes to the end while the rest keep their order.', 'It must happen in place, so the kept values are packed at the front.'],
   hints: ['Forget the zeroes for a moment. Where should the first value that is not zero end up? And the second one?', 'The values that are not zero go to places 0, 1, 2 and so on, in the order you meet them. Keep a pointer on the next such place.', 'Let r read every value and let w start at 0. When nums[r] is not zero, swap nums[w] with nums[r] and move w. The swap carries a zero to the right.'],
-  idea: 'Before w are the non-zero values read so far, in their order. From w up to r there are only zeroes. Swapping a new non-zero value with nums[w] adds it to the front part and pushes one zero to the right end of the zero block.',
+  idea: 'Before w are the non-zero values read so far, in their order. From w to just before r there are only zeroes. Swapping a new non-zero value with nums[w] adds it to the front part and pushes one zero to the right end of the zero block.',
   steps: ['Set w = 0.', 'Let r go over every index.', 'If nums[r] is not 0, swap nums[w] and nums[r], then add 1 to w.', 'If it is 0, do nothing.', 'When r reaches the end, all zeroes are behind the other values.'],
   cx: 'O(n) time, O(1) extra space.',
   traps: ['Swapping each zero with the last value. The zeroes reach the end, but the order of the other values is lost.', 'Copying instead of swapping and forgetting the second loop that fills the tail with zeroes.', 'Removing zeroes with splice and pushing them at the end. Each splice shifts the array, so the time becomes O(n²).'],
@@ -299,7 +299,7 @@ DSA.problem({
     }
     const meet = fast;
     slow = 0;
-    s(7, `They met on index ${meet}. Put slow back on index 0. The same number of single steps takes both pointers to the entrance of the loop.`, show(), vars(), { ask: { q: `Both pointers stand on index ${meet}. What is the next move?`, right: 'slow goes back to index 0', wrong: [`Return ${meet} at once`, 'Both go back to index 0'] } });
+    s(7, `They met on index ${meet}. Put slow back on index 0. The same number of single steps takes both pointers to the entrance of the loop.`, show(), vars(), { ask: { q: `Both pointers stand on index ${meet}. What is the next move?`, right: 'slow goes back to index 0', wrong: ['Stop: they always meet on the answer', 'Both go back to index 0'] } });
     while (slow !== fast) {
       const ps = slow, pf = fast;
       slow = a[slow]; fast = a[fast];

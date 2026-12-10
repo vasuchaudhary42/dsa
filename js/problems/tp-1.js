@@ -16,7 +16,7 @@ DSA.problem({
   steps: ['Set l = 0, r = n − 1 and best = 0.', 'The area is the shorter of the two walls times r − l.', 'Keep the larger of best and this area.', 'Move l right if the left wall is shorter. Otherwise move r left.', 'Repeat while l < r, then return best.'],
   cx: 'O(n) time, O(1) space.',
   traps: ['Moving the taller wall. The shorter wall still limits the water and the width got smaller, so nothing can improve.', 'Using the taller wall or the sum of both walls as the water level. The level is the shorter wall.', 'Using r − l + 1 as the width. The width is the distance between the walls, r − l.'],
-  follow: 'They ask why it is safe to drop the shorter wall. Answer: it is already paired with the farthest wall that is at least as tall. Problem 42 looks similar but sums water over every bar.',
+  follow: 'They ask why it is safe to drop the shorter wall. Answer: its partner now is the farthest wall still in play, and that wall is at least as tall. So this is the best pair the shorter wall can ever make. Problem 42 looks similar but sums water over every bar.',
   fn: 'maxArea',
   code: [
     'function maxArea(height) {',
@@ -113,13 +113,13 @@ DSA.problem({
       while (l < r) {
         const sum = a[i] + a[l] + a[r];
         const opts = ['l moves right, to make the sum bigger', 'r moves left, to make the sum smaller', 'Save the triplet and move both pointers'], right = opts[sum < 0 ? 0 : sum > 0 ? 1 : 2];
-        const ask = asked++ < 6 ? { ask: { q: `l is at index ${l} and r at index ${r}. ${a[i]} + ${a[l]} + ${a[r]} = ${sum}. What happens next?`, right, wrong: opts.filter(o => o !== right) } } : {};
-        s(9, `With l at index ${l} and r at index ${r}: ${a[i]} + ${a[l]} + ${a[r]} = ${sum}. ${sum < 0 ? 'That is below 0.' : sum > 0 ? 'That is above 0.' : 'That is exactly 0.'}`, show(), vars([['sum', sum]]), ask);
-        if (sum < 0) { l++; s(10, `The sum ${sum} is too small. Only a bigger left value can raise it, so l moves to index ${l}.`, show(), vars()); }
-        else if (sum > 0) { r--; s(11, `The sum ${sum} is too large. Only a smaller right value can lower it, so r moves to index ${r}.`, show(), vars()); }
+        const ask = asked++ < 6 ? { ask: { q: `With l at index ${l} and r at index ${r}, the sum is ${sum}. What happens next?`, right, wrong: opts.filter(o => o !== right) } } : {};
+        s(9, `With l at index ${l} and r at index ${r}: ${a[i]} + ${a[l]} + ${a[r]} = ${sum}. ${sum < 0 ? 'That is below 0.' : sum > 0 ? 'That is above 0.' : 'That is exactly 0.'}`, show(), vars([['sum', sum]]));
+        if (sum < 0) { l++; s(10, `The sum ${sum} is too small. Only a bigger left value can raise it, so l moves to index ${l}.`, show(), vars(), ask); }
+        else if (sum > 0) { r--; s(11, `The sum ${sum} is too large. Only a smaller right value can lower it, so r moves to index ${r}.`, show(), vars(), ask); }
         else {
           res.push([a[i], a[l], a[r]]);
-          s(13, `Save the triplet [${a[i]}, ${a[l]}, ${a[r]}].`, show(), vars([['sum', sum]]));
+          s(13, `The sum is 0, so save the triplet [${a[i]}, ${a[l]}, ${a[r]}].`, show(), vars([['sum', sum]]), ask);
           const used = a[l];
           l++; r--;
           s(14, l < r ? `Both pointers move inward: l = ${l}, r = ${r}. With this anchor, a new pair needs two new values.` : `Both pointers move inward: l = ${l}, r = ${r}. l is no longer left of r, so this anchor is done.`, show(), vars());
@@ -292,10 +292,11 @@ DSA.problem({
     while (l < r) {
       const sum = a[l] + a[r], x = a[l], y = a[r];
       const opts = ['Return these two positions', 'l moves right, to a bigger value', 'r moves left, to a smaller value'], right = opts[sum === t ? 0 : sum < t ? 1 : 2];
-      s(4, `${x} + ${y} = ${sum}. The target is ${t}.`, show(), vars([['sum', sum]]), { ask: { q: `${x} + ${y} = ${sum} and the target is ${t}. What happens next?`, right, wrong: opts.filter(o => o !== right) } });
-      if (sum === t) { found = true; res = [l + 1, r + 1]; s(5, `${sum} equals the target. The values sit at indexes ${l} and ${r}. Positions count from 1, so return [${l + 1}, ${r + 1}].`, show(), vars([['sum', sum]]), { end: true }); break; }
-      if (sum < t) { l++; s(6, `${sum} is below ${t}. Even with the largest value left, ${x} is too small. So ${x} is out and l moves to index ${l}.`, show(), vars()); }
-      else { r--; s(7, `${sum} is above ${t}. Even with the smallest value left, ${y} is too large. So ${y} is out and r moves to index ${r}.`, show(), vars()); }
+      const ask = { ask: { q: `${x} + ${y} = ${sum} and the target is ${t}. What happens next?`, right, wrong: opts.filter(o => o !== right) } };
+      s(4, `${x} + ${y} = ${sum}. The target is ${t}.`, show(), vars([['sum', sum]]));
+      if (sum === t) { found = true; res = [l + 1, r + 1]; s(5, `${sum} equals the target. The values sit at indexes ${l} and ${r}. Positions count from 1, so return [${l + 1}, ${r + 1}].`, show(), vars([['sum', sum]]), Object.assign({ end: true }, ask)); break; }
+      if (sum < t) { l++; s(6, `${sum} is below ${t}. Even with the largest value left, ${x} is too small. So ${x} is out and l moves to index ${l}.`, show(), vars(), ask); }
+      else { r--; s(7, `${sum} is above ${t}. Even with the smallest value left, ${y} is too large. So ${y} is out and r moves to index ${r}.`, show(), vars(), ask); }
     }
     if (!found) s(9, 'l and r met without reaching the target. No pair exists, so return an empty list.', show(), vars(), { end: true });
     F.res = res; return F;

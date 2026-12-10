@@ -276,8 +276,8 @@ DSA.problem({
       have[add]++;
       const up = have[add] === want[add];
       if (up) matches++; else if (wasEq) matches--;
-      s(up ? 15 : 16, `"${s2[i]}" enters: have is ${have[add]}, want is ${want[add]}. ${up ? `They are equal now, so matches rises to ${matches}.` : wasEq ? `They were equal before, so matches falls to ${matches}.` : `They were different before and still are, so matches stays ${matches}.`}`, show(i, i), vars(i),
-        { ask: { q: `"${s2[i]}" enters the window. Its have count goes from ${have[add] - 1} to ${have[add]}, and want is ${want[add]}. What happens to matches?`, right: up ? 'It rises by 1' : wasEq ? 'It falls by 1' : 'It stays the same', wrong: ['It rises by 1', 'It falls by 1', 'It stays the same'].filter(o => o !== (up ? 'It rises by 1' : wasEq ? 'It falls by 1' : 'It stays the same')) } });
+      s(up ? 15 : 16, `"${s2[i]}" at index ${i} enters: have is ${have[add]}, want is ${want[add]}. ${up ? `They are equal now, so matches rises to ${matches}.` : wasEq ? `They were equal before, so matches falls to ${matches}.` : `They were different before and still are, so matches stays ${matches}.`}`, show(i, i), vars(i),
+        { ask: { q: `"${s2[i]}" at index ${i} enters the window. Its have count goes from ${have[add] - 1} to ${have[add]}, and want is ${want[add]}. What happens to matches?`, right: up ? 'It rises by 1' : wasEq ? 'It falls by 1' : 'It stays the same', wrong: ['It rises by 1', 'It falls by 1', 'It stays the same'].filter(o => o !== (up ? 'It rises by 1' : wasEq ? 'It falls by 1' : 'It stays the same')) } });
       const wasEq2 = have[drop] === want[drop];
       have[drop]--; lo = i - k + 1;
       const up2 = have[drop] === want[drop];
