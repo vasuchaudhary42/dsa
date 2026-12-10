@@ -5,9 +5,8 @@
 //   node tools/check.js --seed 7   use another random seed (default 1)
 //   node tools/check.js --runs 300 random inputs per animation (default 300)
 //
-// Legacy mode (used until the code moves to js/): reads the animation library and the
-// templates straight out of index.html and checks the 77 animations against their own
-// `check` functions, then sends every frame through the renderer.
+// Loads js/data.js, js/engine.js and js/algos.js the way the page does, checks every
+// animation against its own `check`, and sends every frame through the renderer.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -25,22 +24,29 @@ function seeded(seed) {
 }
 const clone = d => JSON.parse(JSON.stringify(d));
 
-function loadLegacy() {
-  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').split('\n');
-  const find = start => { const i = src.findIndex(l => l.startsWith(start)); if (i < 0) throw new Error('index.html: line not found: ' + start); return i; };
-  const iLib = find('// ===== generic panel helpers ====='), iFam = find('const FAM = {');
-  const iNew1 = find('const NEW1 = '), iX = find('const XALG = ');
-  const iCw = find('function cw(n)'), iLS = find('const LS = {');
-  const code = [src[find('const TPL=')], ...src.slice(iLib, iFam), ...src.slice(iNew1, iX + 1), src[find('const esc = ')], ...src.slice(iCw, iLS)].join('\n');
+function loadLibrary() {
   const rnd = seeded(SEED);
   const math = Object.create(Math); math.random = rnd;
   const ctx = vm.createContext({ console, Math: math, JSON });
-  vm.runInContext(code + '\n;globalThis.__X = XALG; globalThis.__TPL = TPL; globalThis.__rPanel = rPanel;', ctx, { timeout: 30000 });
+  // Same files, same order, as index.html loads them. Top-level names are shared, as in a browser.
+  for (const f of ['js/data.js', 'js/engine.js', 'js/algos.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f, timeout: 30000 });
+  vm.runInContext('globalThis.__X = XALG; globalThis.__TPL = TPL; globalThis.__rPanel = rPanel; globalThis.__BANK = BANK;', ctx);
   // Templates may use the shared Heap class.
   vm.runInContext(ctx.__TPL.Heap.code + '\n;globalThis.Heap = Heap;', ctx);
   const T = {};
   for (const [k, v] of Object.entries(ctx.__TPL)) T[k] = vm.runInContext(`(() => { ${v.code}\n; return ${k}; })()`, ctx);
-  return { algos: ctx.__X, T, rPanel: ctx.__rPanel };
+  return { algos: ctx.__X, T, rPanel: ctx.__rPanel, ctx };
+}
+
+// Every local file a page loads must be in the offline list of sw.js, and every listed file must exist.
+function checkOfflineList() {
+  const issues = [];
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const files = JSON.parse(sw.slice(sw.indexOf('['), sw.indexOf('];') + 1));
+  for (const f of files) if (f !== './' && !fs.existsSync(path.join(ROOT, f))) issues.push('sw.js lists a missing file: ' + f);
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const m of html.matchAll(/<script src="([^"]+)"/g)) if (!files.includes(m[1])) issues.push('index.html loads ' + m[1] + ' but sw.js does not list it');
+  return issues;
 }
 
 function checkAnimation(a, T, rPanel) {
@@ -73,13 +79,14 @@ function checkAnimation(a, T, rPanel) {
 }
 
 function main() {
-  const { algos, T, rPanel } = loadLegacy();
+  const { algos, T, rPanel } = loadLibrary();
   let bad = 0, runs = 0;
   for (const a of algos) {
     const issues = checkAnimation(a, T, rPanel);
     runs += (a.presets || []).length + RUNS;
     if (issues.length) { bad++; console.log(`FAIL ${a.id} (LC ${a.lc})`); issues.slice(0, 5).forEach(x => console.log('     ' + x)); }
   }
+  const off = checkOfflineList(); off.forEach(x => console.log('FAIL offline list: ' + x)); bad += off.length;
   console.log(`\n${algos.length} animations, ${Object.keys(T).length} templates, ${runs} runs, seed ${SEED}: ${algos.length - bad} pass, ${bad} fail.`);
   process.exit(bad ? 1 : 0);
 }

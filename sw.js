@@ -1,8 +1,11 @@
 // Offline support. Bump VERSION whenever you deploy changed files.
-const VERSION = 'dsa-v5';
+const VERSION = 'dsa-v6';
 const FILES = [
   "./",
   "index.html",
+  "js/data.js",
+  "js/engine.js",
+  "js/algos.js",
   "manifest.webmanifest",
   "fonts/fonts.css",
   "fonts/atkinson-hyperlegible-latin-400-normal.woff2",
