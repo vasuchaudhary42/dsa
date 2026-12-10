@@ -114,7 +114,7 @@ function checkProblem(p, ctx, rPanel) {
   out.push(...textIssues('ask', p.ask, 45));
   for (const k of ['signals', 'hints', 'steps', 'traps']) { if (!Array.isArray(p[k]) || !p[k].length) out.push(`${k} is missing`); else p[k].forEach((x, i) => out.push(...textIssues(`${k}[${i}]`, x, k === 'hints' ? 40 : 0))); }
   if (Array.isArray(p.hints) && p.hints.length !== 3) out.push('there must be exactly 3 hints');
-  if (Array.isArray(p.hints)) p.hints.slice(0, 2).forEach((h, i) => { if (/[;{}]|=>|\w\(\w*\)/.test(h)) out.push(`hints[${i}] contains code; the first two hints must not give the code away`); });
+  if (Array.isArray(p.hints)) p.hints.slice(0, 2).forEach((h, i) => { if (/[;{}]|=>|\w\(\w*\)/.test(h.replace(/\bO\([^)]*\)/g, ''))) out.push(`hints[${i}] contains code; the first two hints must not give the code away`); });
   out.push(...textIssues('idea', p.idea), ...textIssues('cx', p.cx));
   if (p.follow) out.push(...textIssues('follow', p.follow));
   if (p.anim) { if (!ctx.__X.find(a => a.id === p.anim)) out.push(`anim "${p.anim}" does not exist`); return out; }

@@ -6,6 +6,7 @@ const FILES = [
   "js/data.js",
   "js/engine.js",
   "js/algos.js",
+  "js/problems/arrays-1.js",
   "manifest.webmanifest",
   "fonts/fonts.css",
   "fonts/atkinson-hyperlegible-latin-400-normal.woff2",
