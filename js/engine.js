@@ -19,3 +19,57 @@ function rPanel(p) {
       return `<div class="panel">${lab}<div class="tw"><svg class="lsvg" width="${Wd}" height="${Ht}" viewBox="0 0 ${Wd} ${Ht}"><defs><marker id="lar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="lam"/></marker></defs>${p.edges.map(e => { const A2 = P(byId[e.a]), B2 = P(byId[e.b]); const dx = B2[0] - A2[0], dy = B2[1] - A2[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len; const x1 = A2[0] + ux * 19, y1 = A2[1] + uy * 19, x2 = B2[0] - ux * 21, y2 = B2[1] - uy * 21; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="le ${e.c}" ${e.dir ? 'marker-end="url(#lar)"' : ''}/>${e.w !== undefined ? `<text class="lw" x="${(x1 + x2) / 2 - uy * 10}" y="${(y1 + y2) / 2 + ux * 10 + 4}" text-anchor="middle">${e.w}</text>` : ''}`; }).join('')}${p.nodes.map(n => { const [x, y] = P(n); return `<g class="ln ${n.c}"><circle cx="${x}" cy="${y}" r="17"/><text x="${x}" y="${y + 5}" text-anchor="middle">${esc(n.v)}</text>${n.lab ? `<text class="ll" x="${x}" y="${y + 34}" text-anchor="middle">${esc(n.lab)}</text>` : ''}</g>`; }).join('')}</svg></div></div>`; }
   return '';
 }
+
+// ---------------------------------------------------------------------------
+// DSA: the registry every js/problems/*.js file writes into, plus small helpers.
+// One call per problem: DSA.problem({ num, ask, signals, hints, idea, steps, cx, traps, follow, ... }).
+// A problem either reuses an existing animation (anim: '<id>') or brings its own
+// { fn, code, call, presets, gen, tests, brute, run }. See .claude/skills/dsa-course/SKILL.md.
+// ---------------------------------------------------------------------------
+const DSA = {
+  problems: {},
+  problem(p) {
+    if (DSA.problems[p.num]) throw new Error('DSA.problem: ' + p.num + ' is registered twice');
+    DSA.problems[p.num] = p;
+  },
+  // Linked lists as plain objects { val, next }.
+  ll: {
+    from(a) { let head = null; for (let i = a.length - 1; i >= 0; i--) head = { val: a[i], next: head }; return head; },
+    to(head) { const out = []; let guard = 0; while (head && guard++ < 10000) { out.push(head.val); head = head.next; } return out; },
+  },
+  // Binary trees as { val, left, right }, written as a level-order array with null for a missing child.
+  tree: {
+    from(lv) {
+      if (!lv.length || lv[0] === null) return null;
+      const root = { val: lv[0], left: null, right: null }, q = [root]; let i = 1, h = 0;
+      while (i < lv.length && h < q.length) {
+        const n = q[h++];
+        if (i < lv.length && lv[i] !== null) { n.left = { val: lv[i], left: null, right: null }; q.push(n.left); } i++;
+        if (i < lv.length && lv[i] !== null) { n.right = { val: lv[i], left: null, right: null }; q.push(n.right); } i++;
+      }
+      return root;
+    },
+    to(root) {
+      if (!root) return []; const out = [], q = [root]; let h = 0;
+      while (h < q.length) { const n = q[h++]; if (!n) { out.push(null); continue; } out.push(n.val); q.push(n.left, n.right); }
+      while (out.length && out[out.length - 1] === null) out.pop();
+      return out;
+    },
+  },
+  // Class-design problems: d = { init: [...], ops: [['method', ...args], ...] }. Returns the list of results.
+  ops(Cls, d) { const o = new Cls(...(d.init || [])); return d.ops.map(([m, ...args]) => { const r = o[m](...args); return r === undefined ? null : r; }); },
+  // Comparators for answers that are right in more than one form.
+  same: {
+    exact: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    unordered: (a, b) => Array.isArray(a) && Array.isArray(b) && JSON.stringify(a.map(x => JSON.stringify(x)).sort()) === JSON.stringify(b.map(x => JSON.stringify(x)).sort()),
+    unordered2: (a, b) => { const n = x => Array.isArray(x) ? x.map(y => JSON.stringify(Array.isArray(y) ? y.slice().sort() : y)).sort() : null; return Array.isArray(a) && Array.isArray(b) && JSON.stringify(n(a)) === JSON.stringify(n(b)); },
+    approx: (a, b) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 1e-6,
+  },
+  // What the player needs to play a problem: its own animation, or the existing one it points at.
+  playable(num) {
+    const p = DSA.problems[num]; if (!p) return null;
+    if (p.anim) { const a = XALG.find(x => x.id === p.anim); return a ? Object.assign({}, a, { num }) : null; }
+    if (!p.run) return null;
+    return { id: 'p' + num, num, lc: num, name: p.name || '', code: p.code, presets: p.presets, gen: p.gen, run: p.run };
+  },
+};

@@ -184,6 +184,18 @@ pre.lcode{padding:8px 0;font-size:12.5px}
 .steps{margin:0;padding-left:20px}
 .steps li{margin:3px 0}
 .codebox{position:relative}
+.pmeta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 14px;font-size:15px}
+.pmeta label{display:inline-flex;gap:6px;align-items:center}
+.pmeta input[type=checkbox]{width:18px;height:18px;accent-color:var(--good)}
+details.hint,details.sol{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px}
+details.hint summary,details.sol summary{cursor:pointer;font-weight:700;color:var(--p1)}
+details.sol{border-width:2px;margin-top:18px}
+.sname2{display:block;font-size:13px;color:var(--muted)}
+.sname2 a{color:var(--muted)}
+.lcx{font-size:12.5px;white-space:nowrap}
+.trains{margin:10px 0 0;font-size:14.5px}
+.trains a{margin-right:10px;white-space:nowrap}
+#labEdit textarea{width:100%;min-height:70px;font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:13px;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:var(--paper);color:var(--ink)}
 .codebox .copy{position:absolute;right:8px;top:8px;z-index:1;font-size:12.5px;padding:2px 8px;background:var(--surface)}
 .codebox pre.code{margin:0;padding-top:34px}
 .theory h3{font-size:18px;margin:18px 0 6px}
@@ -239,13 +251,19 @@ const badge = p => `<span class="badge ${p.tier}">${TIER_NAME[p.tier]}</span>`;
 const listsText = p => p.lists ? p.lists.split('').map(k => LISTS[k]).join(', ') : 'Course pick';
 const LEGEND = `<div class="legend"><span><span class="badge top">Top priority</span> in 3 or 4 lists</span><span><span class="badge must">Must know</span> in 2 lists</span><span><span class="badge common">Common</span> in 1 list</span><span><span class="badge builder">Pattern builder</span> course pick that trains a strategy</span></div>`;
 
+const BYNUM = Object.fromEntries(BANK.map(p => [p.num, p]));
+const BYSLUG = Object.fromEntries(BANK.map(p => [p.slug, p]));
+const stratOf = p => { const m = STRAT[p.num]; return m && TOPIC[m[0]] && TOPIC[m[0]].strat[m[1]] ? { topic: m[0], k: m[1], st: TOPIC[m[0]].strat[m[1]] } : null; };
+const trainedBy = (id, k) => BANK.filter(p => { const m = STRAT[p.num]; return m && m[0] === id && m[1] === k; }).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || DIFF[a.diff] - DIFF[b.diff] || a.num - b.num);
+const plink = p => `<a href="#p-${p.slug}">${p.num}. ${esc(p.title)}</a>`;
+
 function hl(code) {
   return esc(code).replace(/\b(function|let|const|while|if|else|return|for|of|new|class|this|null|true|false|break|continue|constructor|get)\b/g, '<span class="kw">$1</span>').replace(/(^|[^\w])(\d+)(?![\w])/g, '$1<span class="nm">$2</span>');
 }
 function row(p, showTopic) {
   const st = PROG[p.slug] || {};
   return `<tr class="${st.s ? 'done' : ''}"><td class="ck"><input type="checkbox" data-slug="${p.slug}" data-f="s" ${st.s ? 'checked' : ''} aria-label="Solved ${esc(p.title)}"></td><td class="ck"><input type="checkbox" data-slug="${p.slug}" data-f="r" ${st.r ? 'checked' : ''} aria-label="Re-solved ${esc(p.title)}"></td>
-    <td class="t"><a href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener">${p.num}. ${esc(p.title)}</a> ${p.prem ? '<span class="prem">Premium</span>' : ''}</td>
+    <td class="t">${plink(p)} <a class="lcx" href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener" title="Open on LeetCode">LC ↗</a> ${p.prem ? '<span class="prem">Premium</span>' : ''}${(s2 => s2 ? `<span class="sname2">${esc(s2.st.n)}</span>` : '')(stratOf(p))}</td>
     <td><span class="diff ${p.diff}">${p.diff}</span></td><td>${badge(p)}</td>${showTopic ? `<td><a href="#t-${p.topic}">${esc(TOPIC[p.topic].n)}</a></td>` : ''}<td class="lists">${esc(listsText(p))}</td></tr>`;
 }
 function table(ps, showTopic) {
@@ -308,7 +326,7 @@ function viewTopic(id) {
   </div>
   ${THEORY[id] ? `<h2>How ${esc(t.n.toLowerCase())} works</h2><div class="theory">${THEORY[id]}</div>` : ''}
   ${FAM[id] ? `<h2>Strategy map</h2><p class="lede">The strategies of this topic, grouped into families. Click a strategy to jump to its card. The colour of a problem shows its interview priority.</p>${mapHTML(id)}` : ''}
-  ${labHTML(id)}
+  ${labHTML(topicAlgos(id))}
   <h2>Strategies</h2>
   <p class="lede">Each card is written like documentation: what it solves, a sample input and output, the steps, why it works, the tested code, the complexity, and the bugs to avoid. Tap any underlined word for its meaning. “Watch it run” plays the strategy in the player above.</p>
   ${t.strat.map((st, k) => `<div class="strat" id="s-${k}"><h3>${k + 1}. ${esc(st.n)}</h3><dl class="kv">
@@ -319,7 +337,8 @@ function viewTopic(id) {
     ${st.tpl && TPL[st.tpl] ? `<dt>Code</dt><dd><div class="codebox"><button class="chip copy" type="button" data-copy="${st.tpl}">Copy</button><pre class="code">${hl(TPL[st.tpl].code)}</pre>${TPL[st.tpl].note ? `<div class="muted" style="font-size:13.5px;margin-top:4px">${esc(TPL[st.tpl].note)}</div>` : ''}</div></dd>` : ''}
     <dt>Complexity</dt><dd>${tip(esc(st.cx))}</dd>
     ${st.trap ? `<dt>Bugs to avoid</dt><dd>${tip(esc(st.trap))}</dd>` : ''}</dl>
-    ${st.anim && XALG.find(a => a.id === st.anim) ? `<div class="filters" style="margin:10px 0 0"><button class="chip primary" type="button" data-watch="${st.anim}">▶ Watch it run</button></div>` : ''}</div>`).join('')}
+    ${st.anim && XALG.find(a => a.id === st.anim) ? `<div class="filters" style="margin:10px 0 0"><button class="chip primary" type="button" data-watch="${st.anim}">▶ Watch it run</button></div>` : ''}
+    ${(tr => tr.length ? `<div class="trains"><b>Problems that train this:</b> ${tr.map(plink).join(' ')}</div>` : '')(trainedBy(id, k))}</div>`).join('')}
   <h2>Traps and JavaScript notes</h2>
   <div class="card"><ul class="sig">${t.traps.map(x => `<li>${tip(esc(x))}</li>`).join('')}</ul></div>
   ${ps.length ? `<h2>Problems (${ps.length})</h2><p class="lede">Sorted by priority, then by level. Tick “Solved” when you can solve it without help. Tick “Re-solved” after you solve it again from scratch, a week later.</p>${LEGEND}${table(ps, false)}` : ''}
@@ -380,16 +399,44 @@ function renderSide(cur) {
   const link = (h, label, extra = '') => `<a href="#${h}" ${cur === h ? 'aria-current="page"' : ''}>${label}${extra}</a>`;
   $('side').innerHTML = link('home', 'Overview') + `<div class="grp">Topics in order</div>` + TOPICS.map((t, i) => { const s = topicStats(t.id); return link('t-' + t.id, `${i + 1}. ${esc(t.n)}`, s.n ? `<span class="cnt">${s.d}/${s.n}</span><span class="mini"><i style="width:${s.d / s.n * 100}%"></i></span>` : ''); }).join('') + `<div class="grp">Reference</div>` + link('interview', 'Interview mode') + link('maps', 'Strategy maps') + link('bank', 'Problem bank') + link('cheat', 'Cheat sheet') + link('glossary', 'Glossary');
 }
+/* ---------------- problem page ---------------- */
+function viewProblem(slug) {
+  const p = BYSLUG[slug]; if (!p) return viewHome();
+  const w = DSA.problems[p.num], so = stratOf(p), st = PROG[p.slug] || {}, code = playCode(p.num), algos = problemAlgos(p);
+  const sibs = byTopic(p.topic), at = sibs.indexOf(p), prev = sibs[at - 1], next = sibs[at + 1];
+  const li = xs => `<ul class="sig">${xs.map(x => `<li>${tip(esc(x))}</li>`).join('')}</ul>`;
+  return `<div class="muted" style="margin-top:22px"><a href="#t-${p.topic}">${esc(TOPIC[p.topic].n)}</a>${so ? ` · strategy: <a href="#t-${so.topic}" data-goto="${so.topic}:${so.k}">${esc(so.st.n)}</a>` : ''}</div>
+  <h1 style="margin-top:6px">${p.num}. ${esc(p.title)}</h1>
+  <div class="pmeta"><span class="diff ${p.diff}">${p.diff}</span>${badge(p)}<span class="muted">${esc(listsText(p))}</span>${p.prem ? '<span class="prem">Premium</span>' : ''}
+    <label><input type="checkbox" data-slug="${p.slug}" data-f="s" ${st.s ? 'checked' : ''}> Solved</label><label><input type="checkbox" data-slug="${p.slug}" data-f="r" ${st.r ? 'checked' : ''}> Re-solved</label>
+    <a class="chip" href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener">Full statement on LeetCode ↗</a></div>
+  ${w ? `<div class="grid2"><div class="card"><h3>The problem in short</h3><p style="margin:0">${tip(esc(w.ask))}</p></div><div class="card"><h3>How to spot it</h3>${li(w.signals)}</div></div>
+  <h2>Try it first</h2><p class="lede">Give it 20 minutes on LeetCode before you read on. Stuck? Open one hint at a time.</p>
+  ${w.hints.map((x, i) => `<details class="hint"><summary>Hint ${i + 1}</summary><p style="margin:8px 0 0">${tip(esc(x))}</p></details>`).join('')}` : `<p class="lede">The written explanation for this problem is not here yet.${so ? ' Its strategy card explains the idea.' : ''}</p>`}
+  ${labHTML(algos)}
+  ${w ? `<details class="sol"><summary>Show the solution</summary>
+    <dl class="kv" style="margin-top:12px"><dt>Why it works</dt><dd>${tip(esc(w.idea))}</dd>
+    <dt>Steps</dt><dd><ol class="steps">${w.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></dd>
+    ${code.length ? `<dt>Code</dt><dd><div class="codebox"><button class="chip copy" type="button" data-copyp="${p.num}">Copy</button><pre class="code">${hl(code.join('\n'))}</pre></div></dd>` : ''}
+    <dt>Complexity</dt><dd>${tip(esc(w.cx))}</dd>
+    <dt>Bugs to avoid</dt><dd>${li(w.traps)}</dd>
+    ${w.follow ? `<dt>If they ask more</dt><dd>${tip(esc(w.follow))}</dd>` : ''}</dl></details>` : ''}
+  ${so ? (tr => tr.length ? `<h2>Same strategy</h2><div class="trains">${tr.map(plink).join(' ')}</div>` : '')(trainedBy(so.topic, so.k).filter(x => x !== p)) : ''}
+  <div class="filters" style="margin-top:24px">${prev ? `<a class="chip" href="#p-${prev.slug}">Previous: ${prev.num}. ${esc(prev.title)}</a>` : ''}${next ? `<a class="chip primary" href="#p-${next.slug}">Next: ${next.num}. ${esc(next.title)}</a>` : ''}</div>`;
+}
+document.addEventListener('click', e => { const a = e.target.closest('a[data-goto]'); if (!a) return; const [id, k] = a.dataset.goto.split(':'); setTimeout(() => { const el = document.getElementById('s-' + k); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }, 120); });
+
 function route() {
   const h = (location.hash || '#home').slice(1) || 'home';
   let html;
-  if (h.startsWith('t-')) html = viewTopic(h.slice(2)); else if (h === 'bank') html = viewBank(); else if (h === 'cheat') html = viewCheat(); else if (h === 'maps') html = viewMaps(); else if (h === 'interview') html = viewInterview(); else if (h === 'glossary') html = viewGlossary(); else html = viewHome();
+  if (h.startsWith('t-')) html = viewTopic(h.slice(2)); else if (h.startsWith('p-')) html = viewProblem(h.slice(2)); else if (h === 'bank') html = viewBank(); else if (h === 'cheat') html = viewCheat(); else if (h === 'maps') html = viewMaps(); else if (h === 'interview') html = viewInterview(); else if (h === 'glossary') html = viewGlossary(); else html = viewHome();
   const mob = `<div class="mobnav"><select class="sel" id="mobsel" aria-label="Go to"><option value="home">Overview</option>${TOPICS.map((t, i) => `<option value="t-${t.id}">${i + 1}. ${esc(t.n)}</option>`).join('')}<option value="interview">Interview mode</option><option value="maps">Strategy maps</option><option value="bank">Problem bank</option><option value="cheat">Cheat sheet</option><option value="glossary">Glossary</option></select></div>`;
   $('view').innerHTML = mob + html;
   $('mobsel').value = h.startsWith('t-') || h === 'bank' || h === 'cheat' || h === 'maps' || h === 'interview' || h === 'glossary' ? h : 'home';
   $('mobsel').addEventListener('change', e => { location.hash = e.target.value; });
   renderSide(h);
-  if (h.startsWith('t-')) labInit(h.slice(2));
+  if (h.startsWith('t-')) labInit(topicAlgos(h.slice(2)));
+  if (h.startsWith('p-')) { const p = BYSLUG[h.slice(2)]; labInit(p ? problemAlgos(p) : []); }
   if (h === 'interview') { ivRender(); const r = $('ivReset'); if (r) r.addEventListener('click', () => { if (confirm('Clear your interview-mode history?')) { IV = { hist: [] }; store.set(IVK, IV); route(); } }); }
   if (h === 'bank') {
     ['fTopic', 'fTier', 'fDiff', 'fStatus'].forEach((id, k) => { const key = ['topic', 'tier', 'diff', 'status'][k]; $(id).value = F[key]; $(id).addEventListener('change', e => { F[key] = e.target.value; store.set('dsa.filters', F); renderBankTable(); }); });
@@ -408,8 +455,9 @@ document.addEventListener('change', e => {
   if (h === 'bank') renderBankTable();
 });
 document.addEventListener('click', e => {
-  const w = e.target.closest('button[data-watch]'); if (w) { const i = LS.algos.findIndex(a => a.id === w.dataset.watch); if (i >= 0) { labLoad(i); $('lab').scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  const w = e.target.closest('button[data-watch]'); if (w) { const i = LS.algos.findIndex(a => a.id === w.dataset.watch); if (i >= 0) { labLoad(i); $('lab').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } return; }
   const b = e.target.closest('button[data-copy]'); if (b) { const code = TPL[b.dataset.copy].code; const done = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }; try { navigator.clipboard.writeText(code).then(done, () => { b.textContent = 'Select and copy'; }); } catch (err) { b.textContent = 'Select and copy'; } }
+  const cp = e.target.closest('button[data-copyp]'); if (cp) { const pl = playCode(Number(cp.dataset.copyp)); const done = () => { cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1500); }; try { navigator.clipboard.writeText(pl.join('\n')).then(done, () => { cp.textContent = 'Select and copy'; }); } catch (err) { cp.textContent = 'Select and copy'; } }
   const d = e.target.closest('[data-due]'); if (d) { F.status = 'due'; F.topic = 'all'; F.tier = 'all'; F.diff = 'all'; F.q = ''; store.set('dsa.filters', F); }
 });
 function initTheme() {
@@ -420,24 +468,38 @@ function initTheme() {
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label); } catch (e) {} label();
 }
 window.addEventListener('hashchange', () => { labStop(); route(); });
+function setTitle() { const h = (location.hash || '#home').slice(1); const t = h.startsWith('t-') && TOPIC[h.slice(2)] ? TOPIC[h.slice(2)].n : h.startsWith('p-') && BYSLUG[h.slice(2)] ? BYSLUG[h.slice(2)].num + '. ' + BYSLUG[h.slice(2)].title : ({ bank: 'Problem bank', maps: 'Strategy maps', interview: 'Interview mode', glossary: 'Glossary', cheat: 'Cheat sheet' })[h]; document.title = (t ? t + ' · ' : '') + 'DSA interview handbook'; }
+window.addEventListener('hashchange', setTitle);
 const LCSLUG = Object.fromEntries(BANK.map(p => [p.num, p.slug]));
-function topicAlgos(id) { const t = TOPIC[id]; if (!t) return []; const ids = [...new Set(t.strat.map(s => s.anim).filter(Boolean))]; const list = ids.map(x => XALG.find(a => a.id === x)).filter(Boolean); return list.length ? list : ALG.filter(a => a.topic === id); }
+// Everything the Playground of a topic can play: one entry per problem that has an animation,
+// grouped by the strategy it trains, then the strategy animations that are not bank problems.
+function entryFor(p) { const a = DSA.playable(p.num) || XALG.find(x => x.lc === p.num); if (!a) return null; const so = stratOf(p); return Object.assign({}, a, { num: p.num, title: `${p.num}. ${p.title}`, grp: so ? so.st.n : 'More problems', gk: so && so.topic === p.topic ? so.k : 99 }); }
+function topicAlgos(id) {
+  const t = TOPIC[id]; if (!t) return [];
+  const list = byTopic(id).map(entryFor).filter(Boolean);
+  t.strat.forEach((st, k) => { const a = st.anim && XALG.find(x => x.id === st.anim); if (a && !list.some(x => x.id === a.id)) list.push(Object.assign({}, a, { title: `${a.name} (LC ${a.lc})`, grp: st.n, gk: k })); });
+  return list.map((a, i) => [a, i]).sort((x, y) => x[0].gk - y[0].gk || x[1] - y[1]).map(x => x[0]);
+}
+function problemAlgos(p) { const e = entryFor(p); return e ? [e] : []; }
+function playCode(num) { const a = DSA.playable(num) || XALG.find(x => x.lc === num); return a ? a.code : []; }
 /* ---------------- lab renderer ---------------- */
 const LS = { algos: [], ai: 0, d: null, F: [], k: 0, playing: false, speed: 1, predict: store.get('dsa.predict', false), asked: null, timer: null, stats: null };
-function labHTML(topicId) {
-  const algos = topicAlgos(topicId); if (!algos.length) return '';
-  return `<h2>Playground</h2><p class="lede">Watch the real code run on real data. <b>1.</b> Pick an algorithm. <b>2.</b> Press ▶ Play, or use Step to go one line at a time. <b>3.</b> When you understand it, turn on Predict mode: the player stops before each decision and asks what happens next.</p>
-  <div class="card lab" id="lab"><div class="filters" id="labAlgos">${algos.map((a, i) => `<button class="chip" type="button" data-la="${i}">${esc(a.name)} <span class="muted">(LC ${a.lc})</span></button>`).join('')}</div>
-  <div class="filters" id="labInputs"></div>
+function labHTML(algos) {
+  if (!algos.length) return '';
+  const groups = []; algos.forEach((a, i) => { let g = groups.find(x => x.n === a.grp); if (!g) groups.push(g = { n: a.grp, items: [] }); g.items.push([a, i]); });
+  const picker = algos.length > 1 ? `<div class="filters"><label class="muted" for="labPick">Problem</label><select class="sel" id="labPick" style="max-width:100%">${groups.map(g => `<optgroup label="${esc(g.n)}">${g.items.map(([a, i]) => `<option value="${i}">${esc(a.title)}</option>`).join('')}</optgroup>`).join('')}</select><span class="muted">${algos.length} to play</span></div>` : '';
+  return `<h2 id="playground">Playground</h2><p class="lede">Watch the real code run on real data. <b>1.</b> ${algos.length > 1 ? 'Pick a problem. ' : ''}Press ▶ Play, or use Step to go one line at a time (arrow keys work too). <b>2.</b> Try your own data with Edit input. <b>3.</b> When you understand it, turn on Predict mode: the player stops before each decision and asks what happens next.</p>
+  <div class="card lab" id="lab">${picker}
+  <div class="filters" id="labInputs"></div><div id="labEdit"></div>
   <div class="labgrid"><div class="stage" id="labStage"></div><div><pre class="code lcode" id="labCode"></pre></div></div>
   <div class="vars" id="labVars"></div><div id="labAsk"></div><div class="note" id="labNote" aria-live="polite"></div>
   <div class="filters"><button class="chip" type="button" id="lbRestart">⟲ Restart</button><button class="chip" type="button" id="lbBack">◀ Back</button><button class="chip primary" type="button" id="lbPlay">▶ Play</button><button class="chip" type="button" id="lbStep">Step ▶</button><span class="muted">Speed</span>${[0.5, 1, 2].map(s => `<button class="chip" type="button" data-sp="${s}" aria-pressed="${s === LS.speed}">${s}×</button>`).join('')}<input type="range" id="lbScrub" min="0" value="0" aria-label="Timeline" style="flex:1 1 160px"><span class="muted" id="lbCount"></span></div>
-  <div class="legend" style="margin-top:10px;font-size:13.5px"><span><i class="lk on"></i> current</span><span><i class="lk sel"></i> selected / window</span><span><i class="lk hit"></i> done / best</span><span><i class="lk r2"></i> second pointer or region</span><span><i class="lk out"></i> ruled out</span><span class="muted">Yellow line in the code = the line running now. Variables update under the picture.</span></div></div>`;
+  <div class="legend" style="margin-top:10px;font-size:13.5px"><span><i class="lk on"></i> current</span><span><i class="lk sel"></i> selected / window</span><span><i class="lk hit"></i> done / best</span><span><i class="lk r2"></i> second pointer or region</span><span><i class="lk out"></i> ruled out</span><span class="muted">Yellow line in the code = the line running now.</span></div></div>`;
 }
 function labLoad(i, d) {
-  labStop(); LS.ai = i; const a = LS.algos[i]; LS.d = d || a.presets[0]; LS.F = a.run(JSON.parse(JSON.stringify(LS.d))); LS.k = 0; LS.asked = null; LS.stats = null;
-  document.querySelectorAll('#labAlgos button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-  $('labInputs').innerHTML = a.presets.map((p, k) => `<button class="chip" type="button" data-lp="${k}" aria-pressed="${p === LS.d}">Example ${k + 1}</button>`).join('') + `<button class="chip" type="button" id="lbRand">🎲 Random example</button><button class="chip" type="button" id="lbPredict" aria-pressed="${LS.predict}" title="Stops before each decision and asks what happens next">Predict mode: ${LS.predict ? 'on' : 'off'}</button><a class="chip" href="https://leetcode.com/problems/${LCSLUG[a.lc] || ''}/" target="_blank" rel="noopener" style="${LCSLUG[a.lc] ? '' : 'display:none'}">Open LC ${a.lc} ↗</a>`;
+  labStop(); LS.ai = i; const a = LS.algos[i]; LS.d = d || a.presets[0]; LS.F = a.run(JSON.parse(JSON.stringify(LS.d))); $('labEdit').innerHTML = ''; LS.k = 0; LS.asked = null; LS.stats = null;
+  if ($('labPick')) $('labPick').value = String(i);
+  $('labInputs').innerHTML = a.presets.map((p, k) => `<button class="chip" type="button" data-lp="${k}" aria-pressed="${p === LS.d}">Example ${k + 1}</button>`).join('') + `<button class="chip" type="button" id="lbRand">🎲 Random example</button><button class="chip" type="button" id="lbPredict" aria-pressed="${LS.predict}" title="Stops before each decision and asks what happens next">Predict mode: ${LS.predict ? 'on' : 'off'}</button><button class="chip" type="button" id="lbEdit">Edit input</button>${a.num && BYNUM[a.num] && !location.hash.startsWith('#p-') ? `<a class="chip" href="#p-${BYNUM[a.num].slug}">Explanation</a>` : ''}<a class="chip" href="https://leetcode.com/problems/${LCSLUG[a.lc] || ''}/" target="_blank" rel="noopener" style="${LCSLUG[a.lc] ? '' : 'display:none'}">Open LC ${a.lc} ↗</a>`;
   $('labCode').innerHTML = a.code.map((ln, k) => `<div class="cl" data-l="${k + 1}"><i>${k + 1}</i><span>${hl(ln)}</span></div>`).join('');
   $('lbScrub').max = LS.F.length - 1; labRender();
 }
@@ -452,14 +514,18 @@ function labRender() {
   const box = $('labAsk'); if (!LS.asked) { box.innerHTML = ''; return; }
   const q = LS.asked.ask; box.innerHTML = `<div class="ask"><p>Your call: ${esc(q.q)}</p><div class="filters">${q.opts.map((o, i) => `<button class="chip" type="button" data-ans="${i}">${esc(o)}</button>`).join('')}</div></div>`;
 }
-function labStep(dir) { if (LS.asked) return; const to = Math.max(0, Math.min(LS.F.length - 1, LS.k + dir)); if (dir > 0 && LS.predict && !LS.playing && LS.F[to].ask && to !== LS.k) { LS.asked = { ask: LS.F[to].ask, to }; labRender(); return; } LS.k = to; labRender(); }
+// A question is { q, right, wrong: [...] } (new) or { q, opts, ans } (old). The options are shuffled each time.
+function askOf(k) { const r = k.right !== undefined ? [k.right].concat(k.wrong || []) : [k.opts[k.ans]].concat(k.opts.filter((_, i) => i !== k.ans)); const order = r.map((o, i) => [Math.random(), o, i === 0]).sort((x, y) => x[0] - y[0]); return { q: k.q, opts: order.map(x => x[1]), ans: order.findIndex(x => x[2]) }; }
+function labStep(dir) { if (LS.asked) return; const to = Math.max(0, Math.min(LS.F.length - 1, LS.k + dir)); if (dir > 0 && LS.predict && LS.F[to].ask && to !== LS.k) { labStop(); LS.asked = { ask: askOf(LS.F[to].ask), to }; labRender(); return; } LS.k = to; labRender(); }
 function labStop() { LS.playing = false; clearTimeout(LS.timer); }
-function labTick() { if (!LS.playing) return; if (LS.k >= LS.F.length - 1) { labStop(); labRender(); return; } LS.k++; labRender(); LS.timer = setTimeout(labTick, 1100 / LS.speed); }
-function labInit(topicId) {
-  LS.algos = topicAlgos(topicId); if (!LS.algos.length || !$('lab')) return;
+function labTick() { if (!LS.playing) return; if (LS.k >= LS.F.length - 1) { labStop(); labRender(); return; } if (LS.predict && LS.F[LS.k + 1].ask) { labStep(1); return; } LS.k++; labRender(); LS.timer = setTimeout(labTick, 1100 / LS.speed); }
+function labInit(algos) {
+  LS.algos = algos; if (!LS.algos.length || !$('lab')) return;
+  if ($('labPick')) $('labPick').addEventListener('change', e => labLoad(Number(e.target.value)));
   $('lab').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.la !== undefined) labLoad(Number(b.dataset.la));
+    if (b.id === 'lbEdit') { const box = $('labEdit'); if (box.innerHTML) { box.innerHTML = ''; return; } box.innerHTML = `<p class="muted" style="margin:6px 0 4px;font-size:14px">Change the values, keep the same shape, then press Run. Keep it small so every step fits on screen.</p><textarea id="lbJson" spellcheck="false" aria-label="Input as JSON">${esc(JSON.stringify(LS.d))}</textarea><div class="filters"><button class="chip primary" type="button" id="lbRun">Run this input</button><span class="muted" id="lbErr"></span></div>`; }
+    else if (b.id === 'lbRun') { let d2; try { d2 = JSON.parse($('lbJson').value); } catch (err) { $('lbErr').textContent = 'That is not valid JSON: ' + err.message; return; } const keep = LS.d; try { const F2 = LS.algos[LS.ai].run(JSON.parse(JSON.stringify(d2))); if (!F2 || !F2.length || F2.length > 600) throw new Error(F2 && F2.length > 600 ? 'too many steps; use a smaller input' : 'no steps'); labLoad(LS.ai, d2); } catch (err) { labLoad(LS.ai, keep); $('lbEdit').click(); $('lbJson').value = JSON.stringify(d2); $('lbErr').textContent = 'This input does not fit the problem (' + err.message + ').'; } }
     else if (b.dataset.lp !== undefined) labLoad(LS.ai, LS.algos[LS.ai].presets[Number(b.dataset.lp)]);
     else if (b.id === 'lbRand') labLoad(LS.ai, LS.algos[LS.ai].gen());
     else if (b.id === 'lbPredict') { LS.predict = !LS.predict; store.set('dsa.predict', LS.predict); b.setAttribute('aria-pressed', String(LS.predict)); b.textContent = `Predict mode: ${LS.predict ? 'on' : 'off'}`; LS.asked = null; labRender(); }
@@ -473,8 +539,8 @@ function labInit(topicId) {
   $('lbScrub').addEventListener('input', e => { labStop(); LS.asked = null; LS.k = Number(e.target.value); labRender(); });
   labLoad(0);
 }
+document.addEventListener('keydown', e => { if (!$('lab') || !LS.F.length || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') { labStop(); labStep(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { labStop(); LS.asked = null; labStep(-1); e.preventDefault(); } });
 /* ---------------- strategy maps ---------------- */
-const BYNUM = Object.fromEntries(BANK.map(p => [p.num, p]));
 function mapHTML(id, withTitle) {
   const fams = FAM[id]; if (!fams) return '';
   const t = TOPIC[id];
@@ -574,6 +640,6 @@ document.addEventListener('change', e => { if (e.target.id !== 'bkImport' || !e.
       Object.keys(bkKeys()).forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(j.data)) if (/^(dsa|lab|sw|ps|tp)\./.test(k) && typeof v === 'string') localStorage.setItem(k, v);
       location.reload(); } catch (err) { $('bkMsg').textContent = 'Import failed: ' + err.message; } }; r.readAsText(e.target.files[0]); e.target.value = ''; });
 
-initTheme(); route();
+initTheme(); route(); setTitle();
 </script><script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body></html>
