@@ -176,6 +176,17 @@ function main() {
     runs += (a.presets || []).length + RUNS;
     if (issues.length) { bad++; console.log(`FAIL ${a.id} (LC ${a.lc})`); issues.slice(0, 5).forEach(x => console.log('     ' + x)); }
   }
+  // Shown code of the older animations: all of it must parse, and the repaired listings must give the animation's answer.
+  if (!only) {
+    const LISTING = vm.runInContext('LISTING', ctx);
+    for (const al of algos) {
+      const src = al.code.join('\n'), name = (src.match(/^(?:function|class) +(\w+)/m) || [])[1];
+      let f;
+      try { f = vm.runInContext(`(() => { ${src}\n; return ${name}; })()`, ctx, { timeout: 5000 }); } catch (e) { if (LISTING[al.id] || /SyntaxError/.test(e.name)) { bad++; console.log(`FAIL ${al.id}: shown code does not compile: ${e.message}`); } continue; }
+      if (!LISTING[al.id]) continue;
+      for (const d of al.presets) { try { const got = LISTING[al.id](f, clone(d)), want = al.run(clone(d)).res; const norm = v => JSON.stringify(Array.isArray(v) && al.id === 'wsearch2' ? v.slice().sort() : v); if (norm(got) !== norm(want)) { bad++; console.log(`FAIL ${al.id}: shown code gives ${JSON.stringify(got)}, animation gives ${JSON.stringify(want)}`); } } catch (e) { bad++; console.log(`FAIL ${al.id}: shown code threw ${e.message}`); } }
+    }
+  }
   const lp = loadProblems(ctx, only);
   lp.issues.forEach(x => { bad++; console.log('FAIL ' + x); });
   const probs = vm.runInContext('DSA.problems', ctx); let pc = 0, pbad = 0;

@@ -973,3 +973,34 @@ return NEW;
 
 })();
 const XALG = ALG.concat(NEW1, NEW2, NEW3);
+
+// ---------------------------------------------------------------------------
+// Listing fixes. Some older animations showed code that could not run as written:
+// a line in plain words, or a helper that was never shown. Each fix below replaces
+// such a line in place (so frame line numbers stay the same) and adds the helpers
+// AFTER the last line. tools/check.js runs every listing named here on its presets.
+// ---------------------------------------------------------------------------
+const LISTING = {};   // id -> how to call the shown code: (fn, d) => answer
+(() => {
+  const fix = (id, lines, tail, call) => { const a = XALG.find(x => x.id === id); Object.entries(lines).forEach(([n, s]) => { a.code[n - 1] = s; }); a.code.push(...tail); LISTING[id] = call; };
+  const HEAP = '// Heap is the class from the Heaps topic, card “Write the heap”. new Heap(cmp) keeps the smallest by cmp on top.';
+  const NB = ['function neighbours(g, x, y) {              // the up, down, left and right cells that are inside the grid', '  return [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < g.length && b < g[0].length);', '}'];
+  const TRIE = ['function buildTrie(words) {                   // one object per node; node.word marks the end of a word', '  const root = {};', '  for (const w of words) { let n = root; for (const c of w) n = n[c] || (n[c] = {}); n.word = w; }', '  return root;', '}'];
+  fix('minwin', {}, ['function countChars(t) {                      // how many of each letter are needed', '  const m = new Map(); for (const c of t) m.set(c, (m.get(c) || 0) + 1); return m;', '}'], (f, d) => f(d.s, d.t));
+  fix('koko', { 5: '    if (hoursAt(piles, mid) <= h) hi = mid;   // fast enough: try slower' }, ['function hoursAt(piles, speed) {               // hours needed at this speed', '  let hours = 0; for (const p of piles) hours += Math.ceil(p / speed); return hours;', '}'], (f, d) => f(d.p, d.h));
+  fix('heapk', { 2: '  const h = new Heap((a, b) => a - b);   // min-heap' }, [HEAP], (f, d) => f(d.a, d.k));
+  fix('stones', { 2: '  const h = new Heap((a, b) => b - a); stones.forEach(x => h.push(x));   // max-heap' }, [HEAP], (f, d) => f(d.st));
+  fix('kmerge', { 2: '  const h = new Heap((a, b) => a.val - b.val), out = [];' }, [HEAP], (f, d) => f(d.ls.map(l => { let head = null; for (let i = l.length - 1; i >= 0; i--) head = { val: l[i], next: head }; return head; })));
+  fix('dijk', { 3: '  const adj = buildAdj(n, edges), h = new Heap((a, b) => a[0] - b[0]); h.push([0, src]);' }, ['function buildAdj(n, edges) {                  // undirected: each edge [u, v, w] goes both ways', '  const adj = Array.from({ length: n }, () => []);', '  for (const [u, v, w] of edges) { adj[u].push([v, w]); adj[v].push([u, w]); }', '  return adj;', '}', HEAP], (f, d) => f(d.n, d.e, d.s === undefined ? 0 : d.s));
+  fix('islands', { 2: '  let count = 0; const seen = g.map(row => Array.from(row, () => false));', 9: '      for (const [a, b] of neighbours(g, x, y))' }, NB, (f, d) => f(d.g));
+  fix('rot', { 2: '  let q = cells(g, 2), fresh = cells(g, 1).length, minutes = 0;   // rotten cells; count of fresh', 6: '      for (const [a, b] of neighbours(g, x, y))' }, ['function cells(g, v) {                         // every [row, column] that holds v', '  const out = []; g.forEach((row, i) => row.forEach((x, j) => { if (x === v) out.push([i, j]); })); return out;', '}'].concat(NB), (f, d) => f(d.g.map(r => r.slice())));
+  fix('kahn', { 2: '  const [adj, indeg] = buildGraph(n, prerequisites);   // [a, b] means b → a', 3: '  const q = indeg.map((_, v) => v).filter(v => indeg[v] === 0), order = [];' }, ['function buildGraph(n, pre) {', '  const adj = Array.from({ length: n }, () => []), indeg = new Array(n).fill(0);', '  for (const [a, b] of pre) { adj[b].push(a); indeg[a]++; }', '  return [adj, indeg];', '}'], (f, d) => f(d.n, d.pre));
+  fix('lcs', { 2: '  const dp = Array.from({ length: s.length + 1 }, () => new Array(t.length + 1).fill(0));' }, [], (f, d) => f(d.s, d.t));
+  fix('suggest', {}, TRIE.concat(['function firstThree(node, out = []) {           // words below node, in letter order, at most 3', '  if (node.word && out.length < 3) out.push(node.word);', "  for (const c of Object.keys(node).sort()) if (c !== 'word' && out.length < 3) firstThree(node[c], out);", '  return out;', '}']), (f, d) => f(d.p, d.w));
+  fix('wsearch2', {}, TRIE, (f, d) => f(d.b.map(r => r.split('')), d.w));
+  // The median listing was two loose methods. It becomes a class: two lines are added on top, so its frames move down by two.
+  const m = XALG.find(x => x.id === 'median'), run0 = m.run;
+  m.code = ['class MedianFinder {', '  constructor() { this.lo = new Heap((a, b) => b - a); this.hi = new Heap((a, b) => a - b); }'].concat(m.code.map(l => '  ' + l), ['}', HEAP]);
+  m.run = d => { const F = run0(d); F.forEach(f => { f.line += 2; }); return F; };
+  LISTING.median = (C, d) => { const o = new C(); return d.xs.map(x => { o.addNum(x); return o.findMedian(); }); };
+})();

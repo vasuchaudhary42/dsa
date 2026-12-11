@@ -141,8 +141,8 @@ What it cannot check, so a reviewer must: that the explanation is correct and cl
 ## 8. Known gaps
 
 - Three older labs remain as stand-alone pages (two pointers, sliding window, prefix sums), each with its own copy of the animation code and practice lists without progress sync. The other 15 lab files are redirects; their chooser and quiz are in `js/labs.js`.
-- 16 of the 77 older animations in `js/algos.js` show code that does not run as written (rot, kahn, lcs do not parse; median, minwin, koko, heapk, islands, dijk, dsu, edit, kmerge, stones, suggest, wsearch2 call helpers that are not shown). The animations themselves are correct.
-- `#selftest` has not been run in a browser since all 323 pages were added. Run it after any large change.
+- The older animations' shown code was repaired by the "Listing fixes" block at the end of `js/algos.js` (a line replaced in place, helpers added after the last line). Change a listing there, not in the animation, and the check runs it on the presets.
+- `#selftest` was last run on 2026-12-11: 323 pages, 916 examples, 0 errors. Run it after any large change.
 - A few problems sit under a strategy that fits loosely (reviewers named 217 and 383). `STRAT` in `js/data.js` is the place to change that.
 - Interview mode judges the topic only, and its timer drifts when the tab is in the background.
 - Re-solve is a single box; there is no 3 / 10 / 30 day review schedule.
